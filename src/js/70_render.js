@@ -8,7 +8,7 @@ const FACE_MAX = 26000;
 // ---------- programs and shared buffers ----------
 function sceneInit() {
   const L = ATLAS.ground, T = (n) => Math.max(0, L.indexOf(n)).toFixed(1), fix = (s) => s.replace(/TILE_ASPHALT_OLD/g, T('asphalt_old')).replace(/TILE_ASPHALT/g, T('asphalt')).replace(/TILE_BALLAST/g, T('ballast')).replace(/TILE_CONCRETE/g, T('concrete')).replace(/TILE_ROCK/g, T('rockshelf')).replace(/TILE_SCRUB/g, T('scrub')).replace(/\bgl_\b/g, 'glt');
-  glProgram('land', VS_LAND, fix(FS_LAND)); glProgram('card', VS_CARD, FS_CARD); glProgram('shadow', VS_SHADOW, FS_SHADOW); glProgram('face', VS_FACE, FS_FACE); glProgram('flat', VS_FLAT, FS_FLAT);
+  glProgram('land', VS_LAND, fix(FS_LAND)); glProgram('ink', VS_FULL, FS_INK); glProgram('card', VS_CARD, FS_CARD); glProgram('shadow', VS_SHADOW, FS_SHADOW); glProgram('face', VS_FACE, FS_FACE); glProgram('flat', VS_FLAT, FS_FLAT);
   glProgram('car', VS_DYN, FS_CAR); glProgram('pic', VS_DYN, FS_PIC); glProgram('blob', VS_DYN, FS_BLOB); glProgram('sky', VS_FULL, FS_SKY.replace(/\bgl_\b/g, 'glt')); glProgram('bright', VS_FULL, FS_BRIGHT); glProgram('blur', VS_FULL, FS_BLUR); glProgram('look', VS_FULL, FS_LOOK); glProgram('out', VS_FULL, FS_OUT);
   // the land's strips: 128 rows of quads
   const R = 128, ix = new Uint16Array(R * (LC - 1) * 6); let n = 0;
@@ -30,12 +30,15 @@ function sceneInit() {
 function fboMake(w, h, kind) {
   const f = { w, h, fb: gl.createFramebuffer(), tex: [] }; gl.bindFramebuffer(gl.FRAMEBUFFER, f.fb);
   const mk = (i) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); texParam(gl.TEXTURE_2D, gl.LINEAR, gl.LINEAR, gl.CLAMP_TO_EDGE); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, t, 0); f.tex[i] = t; };
-  mk(0); if (kind === 'scene') { mk(1); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]); f.rb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, f.rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH24_STENCIL8, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.RENDERBUFFER, f.rb); }
+  mk(0); if (kind === 'scene') {
+    mk(1); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]); const d = (f.depth = gl.createTexture()); gl.bindTexture(gl.TEXTURE_2D, d); gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH24_STENCIL8, w, h, 0, gl.DEPTH_STENCIL, gl.UNSIGNED_INT_24_8, null); texParam(gl.TEXTURE_2D, gl.NEAREST, gl.NEAREST, gl.CLAMP_TO_EDGE); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.TEXTURE_2D, d, 0);
+    f.ink = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f.ink); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, f.tex[0], 0);
+  }
   return f;
 }
 function renderResize() {
-  if (!GLX.ok) return; const F = GLX.fbo; for (const k in F) { F[k].tex.forEach((t) => gl.deleteTexture(t)); if (F[k].rb) gl.deleteRenderbuffer(F[k].rb); gl.deleteFramebuffer(F[k].fb); }
-  F.scene = fboMake(RW, RH, 'scene'); F.b1 = fboMake(RW >> 2, RH >> 2); F.b2 = fboMake(RW >> 2, RH >> 2); F.look = fboMake(RW, RH);
+  if (!GLX.ok) return; const F = GLX.fbo; for (const k in F) { F[k].tex.forEach((t) => gl.deleteTexture(t)); if (F[k].depth) { gl.deleteTexture(F[k].depth); gl.deleteFramebuffer(F[k].ink); } gl.deleteFramebuffer(F[k].fb); }
+  const w = (RV.pw = Math.round(RW * SS)), h = (RV.ph = Math.round(RH * SS)); F.scene = fboMake(w, h, 'scene'); F.b1 = fboMake(RW >> 2, RH >> 2); F.b2 = fboMake(RW >> 2, RH >> 2); F.look = fboMake(w, h);
 }
 // ---------- a piece's own buffers, made when it comes near and dropped when it is behind ----------
 function pieceUpload(p) {
@@ -105,22 +108,22 @@ function firstBelow(a, v) { let lo = 0, hi = a.length; while (lo < hi) { const m
 function setCommon(P, p) {
   U3(P, 'uCam', [CV.x - p.X[0], CV.y - p.Y[0], CV.z - p.Z[0]]); 
 }
-function setLight(P) { const E = RV.env; U4(P, 'uView', CV.sh, CV.ch, CV.slope, CV.h); U4(P, 'uScr', FOC, X0, Y0, RH); U4(P, 'uFog', E.fogN, E.fogF, E.fogMax, 0); U3(P, 'uHaze', E.haze); U3(P, 'uLit', E.lit); U3(P, 'uShd', E.shd); U1(P, 'uT', RV.t); U1(P, 'uEmis', E.emis); U1(P, 'uHead', E.head); U2(P, 'uCar', PC.x || 0, 0); U1(P, 'uFar', RV.far); }
+function setLight(P) { const E = RV.env; U4(P, 'uView', CV.sh, CV.ch, CV.slope, CV.h); U4(P, 'uScr', FOC, X0, Y0, RH); U4(P, 'uFog', E.fogN, E.fogF, E.fogMax, 0); U3(P, 'uHaze', E.haze); U3(P, 'uLit', E.lit); U3(P, 'uShd', E.shd); U1(P, 'uT', RV.t); U1(P, 'uEmis', E.emis); U1(P, 'uHead', E.head); U2(P, 'uCar', PC.x || 0, 0); U1(P, 'uFar', RV.far); if (P.u.uBrush) { bindTex(7, GLX.tex.brush); U1i(P, 'uBrush', 7); } }
 // how the hour of the day lights things: day pictures multiplied by sun and shade colours
 function envFor(T) {
   const el = clamp(T.sunEl / 40, -0.2, 1), day = sstep(clamp((T.sunEl - 1) / 30, 0, 1)), low = 1 - day, nt = clamp(T.night || 0, 0, 1), wet = T.wet || 0;
   const mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
-  let lit = mix3([1.02, 1.0, 0.98], [1.10, 0.80, 0.58], low), shd = mix3([0.50, 0.57, 0.76], [0.46, 0.42, 0.62], low);
+  let lit = mix3([1.05, 1.03, 0.99], [1.10, 0.80, 0.58], low), shd = mix3([0.55, 0.60, 0.80], [0.46, 0.42, 0.62], low);
   if (wet) { lit = mix3(lit, [0.74, 0.79, 0.86], wet); shd = mix3(shd, [0.56, 0.61, 0.70], wet); }
   if (nt) { lit = mix3(lit, [0.27, 0.32, 0.56], nt); shd = mix3(shd, [0.19, 0.22, 0.42], nt); }
-  return { lit, shd, haze: hex3(T.haze), fogN: T.fogN, fogF: T.fogF, fogMax: T.fogMax, emis: lerp(0.05, 0.20, low) + nt * 0.46 + wet * 0.08, head: nt * 0.95 + wet * 0.12 + low * 0.10, low, day, night: nt, wet, sat: 1.06 + low * 0.05, glit: (1 - wet) * (1 + low * 1.6) * (1 - nt * 0.6) };
+  return { lit, shd, haze: hex3(T.haze), fogN: T.fogN, fogF: T.fogF, fogMax: T.fogMax, emis: lerp(0.05, 0.20, low) + nt * 0.46 + wet * 0.08, head: nt * 0.95 + wet * 0.12 + low * 0.10, low, day, night: nt, wet, sat: 1.17 + low * 0.03, glit: (1 - wet) * (1 + low * 1.6) * (1 - nt * 0.6) };
 }
 function attr(loc, n, stride, off, div) { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, stride, off); gl.vertexAttribDivisor(loc, div || 0); }
 function attrsOff(n) { for (let i = 0; i < n; i++) { gl.disableVertexAttribArray(i); gl.vertexAttribDivisor(i, 0); } }
 // ---------- one frame of the world ----------
 function renderFrame(T) {
   RV.t = G.t; RV.T = T; const E = (RV.env = envFor(T)), S = RV.stats; S.land = S.cards = S.faces = 0;
-  const L = inSight(); const F = GLX.fbo.scene; gl.bindFramebuffer(gl.FRAMEBUFFER, F.fb); gl.viewport(0, 0, RW, RH);
+  const L = inSight(); const F = GLX.fbo.scene; gl.bindFramebuffer(gl.FRAMEBUFFER, F.fb); gl.viewport(0, 0, RV.pw, RV.ph);
   gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LEQUAL); gl.stencilMask(255); gl.disable(gl.STENCIL_TEST); gl.clearColor(0, 0, 0, 1); gl.clearDepth(1); gl.clearStencil(0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
   attrsOff(5);
   // the land
@@ -134,14 +137,16 @@ function renderFrame(T) {
     for (const [st, lim0] of seg) { const lim = q.sib ? Math.min(lim0, 900 - base) : lim0; if (lim <= 0) break; const end = Math.min(base + lim - Math.round(rel), p.N - 1 + tail); while (r < end) { const n = Math.min(128, Math.ceil((end - r) / st)); if (n <= 0) break; U1i(P, 'uBase', r); U1i(P, 'uStep', st); gl.drawElements(gl.TRIANGLES, n * RV.rowIx, gl.UNSIGNED_SHORT, 0); S.land += n; r += n * st; if (r >= p.N - 1 && !tail) break; } }
   }
   // the sky behind it all
-  gl.depthMask(false); P = GLX.prog.sky; gl.useProgram(P.p); U2(P, 'uSize', RW, RH); U1(P, 'uHy', horizonY()); U1(P, 'uAz', CV.h); U1(P, 'uT', RV.t); for (const [n, k] of [['uTop', 'top'], ['uHor', 'hor'], ['uLow', 'low'], ['uGlow', 'glow'], ['uCl', 'cl'], ['uCs', 'cs'], ['uHaze', 'haze']]) U3(P, n, hex3(T[k])); U3(P, 'uLit', E.lit); U1(P, 'uNight', E.night);
+  gl.depthMask(false); P = GLX.prog.sky; gl.useProgram(P.p); U2(P, 'uSize', RW, RH); bindTex(7, GLX.tex.brush); U1i(P, 'uBrush', 7); U1(P, 'uHy', horizonY()); U1(P, 'uAz', CV.h); U1(P, 'uT', RV.t); for (const [n, k] of [['uTop', 'top'], ['uHor', 'hor'], ['uLow', 'low'], ['uGlow', 'glow'], ['uCl', 'cl'], ['uCs', 'cs'], ['uHaze', 'haze']]) U3(P, n, hex3(T[k])); U3(P, 'uLit', E.lit); U1(P, 'uNight', E.night);
   { const sx = angWrap(T.sunAz * D2R - CV.h) * FOC, sy = T.sunEl * D2R * FOC * 0.62; U4(P, 'uSun', sx, sy, E.wet > 0.5 || E.night > 0.5 ? 0 : 0.35 + 0.65 * E.low, 26 + 90 * E.low); } U4(P, 'uBk', BG.fade || 0, 0.36 + 0.24 * E.low + E.wet * 0.3, 0, 0);
   bindTex(0, BG.cloudTex || RV.blank()); bindTex(1, (BG.set && BG.set.tex) || RV.blank()); bindTex(2, (BG.next && BG.next.tex) || (BG.set && BG.set.tex) || RV.blank()); U1i(P, 'uCloud', 0); U1i(P, 'uBackA', 1); U1i(P, 'uBackB', 2); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthMask(true);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  // the pen goes round the land, reading its depth; then back to the sheet for everything that stands on it
+  P = GLX.prog.ink; gl.bindFramebuffer(gl.FRAMEBUFFER, F.ink); gl.disable(gl.DEPTH_TEST); gl.useProgram(P.p); setLight(P); bindTex(6, RV.noiseTex); U1i(P, 'uNoise', 6); bindTex(0, F.depth); U1i(P, 'uDepth', 0); U2(P, 'uPx', 1 / RW, 1 / RH); gl.drawArrays(gl.TRIANGLES, 0, 3); bindTex(0, null); gl.bindFramebuffer(gl.FRAMEBUFFER, F.fb); gl.enable(gl.DEPTH_TEST);
   bindTex(0, GLX.tex.page, true); bindTex(1, GLX.tex.light, true);
   dynGround();
   // the shadows of everything standing near the road, each spot darkened once
-  P = GLX.prog.shadow; gl.useProgram(P.p); setLight(P); U1i(P, 'uPage', 0); const sf = 150; U1(P, 'uFar', sf); U2(P, 'uSun', 0.55 + 0.5 * E.low, 0.34); U4(P, 'uInk', 0.05, 0.06, 0.17, (0.40 - 0.12 * E.low) * (1 - E.wet * 0.75) * (1 - E.night * 0.8));
+  P = GLX.prog.shadow; gl.useProgram(P.p); setLight(P); U1i(P, 'uPage', 0); const sf = 150; U1(P, 'uFar', sf); U2(P, 'uSun', 0.80 + 0.5 * E.low, 0.30); U4(P, 'uInk', 0.05, 0.06, 0.17, (0.40 - 0.12 * E.low) * (1 - E.wet * 0.75) * (1 - E.night * 0.8));
   gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR); gl.depthMask(false);
   const cards = (P, far, lo) => { for (let z = L.length - 1; z >= 0; z--) { const q = L[z], g = q.p.gpu; if (!g || !g.cn) continue; const cs = Math.max(0, -q.d), a = firstBelow(g.cs, cs + far - Math.max(0, q.d)), b = firstBelow(g.cs, cs + (lo || 0)); if (b <= a) continue; setCommon(P, q.p); gl.bindBuffer(gl.ARRAY_BUFFER, g.cards); for (let i = 0; i < 4; i++) attr(i, 4, 64, a * 64 + i * 16, 1); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, b - a); S.cards += b - a; } };
   if (E.night < 0.95) cards(P, sf, 0); dynShadows(); gl.disable(gl.STENCIL_TEST); gl.depthMask(true); attrsOff(5);
@@ -189,7 +194,7 @@ function lookPass(o) {
   const full = (P, f, w, h) => { gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.viewport(0, 0, w, h); gl.useProgram(P.p); };
   let P = GLX.prog.bright; full(P, F.b1.fb, F.b1.w, F.b1.h); bindTex(0, F.scene.tex[0]); bindTex(1, F.scene.tex[1]); U1i(P, 'uA', 0); U1i(P, 'uB', 1); gl.drawArrays(gl.TRIANGLES, 0, 3);
   P = GLX.prog.blur; for (let i = 0; i < 2; i++) { const k = 1 + i * 1.6; full(P, F.b2.fb, F.b2.w, F.b2.h); bindTex(0, F.b1.tex[0]); U1i(P, 'uA', 0); U2(P, 'uD', k / F.b1.w, 0); gl.drawArrays(gl.TRIANGLES, 0, 3); full(P, F.b1.fb, F.b1.w, F.b1.h); bindTex(0, F.b2.tex[0]); U2(P, 'uD', 0, k / F.b1.h); gl.drawArrays(gl.TRIANGLES, 0, 3); }
-  P = GLX.prog.look; full(P, F.look.fb, RW, RH); bindTex(0, F.scene.tex[0]); bindTex(1, F.b1.tex[0]); U1i(P, 'uA', 0); U1i(P, 'uB', 1); U2(P, 'uSize', RW, RH); U2(P, 'uCtr', 0.5, 1 - (horizonY() + 26) / RH); U1(P, 'uSpeed', o.speed || 0); const E = RV.env || { sat: 1, low: 0, night: 0, wet: 0 }; U1(P, 'uBloom', 0.75 + 0.35 * E.night); U1(P, 'uSat', E.sat - E.wet * 0.18); U1(P, 'uVig', 0.20 + 0.10 * E.night); U1(P, 'uFlash', RV.flash); U3(P, 'uFlashC', RV.flashC); U1(P, 'uT', RV.t); U1(P, 'uRain', E.wet); U3(P, 'uGain', o.gain || [1.03, 1.02, 1.0]); U3(P, 'uLift', o.lift || [0.012, 0.008, 0.022]); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  P = GLX.prog.look; full(P, F.look.fb, F.look.w, F.look.h); bindTex(7, GLX.tex.brush); U1i(P, 'uBrush', 7); bindTex(6, RV.noiseTex); U1i(P, 'uNoise', 6); U1(P, 'uBoil', reduceMotion || G.fx === false ? 0 : 1.9); U1(P, 'uPaper', 0.17); bindTex(0, F.scene.tex[0]); bindTex(1, F.b1.tex[0]); U1i(P, 'uA', 0); U1i(P, 'uB', 1); U2(P, 'uSize', RW, RH); U2(P, 'uCtr', 0.5, 1 - (horizonY() + 26) / RH); U1(P, 'uSpeed', o.speed || 0); const E = RV.env || { sat: 1, low: 0, night: 0, wet: 0 }; U1(P, 'uBloom', 0.75 + 0.35 * E.night); U1(P, 'uSat', E.sat - E.wet * 0.18); U1(P, 'uVig', 0.20 + 0.10 * E.night); U1(P, 'uFlash', RV.flash); U3(P, 'uFlashC', RV.flashC); U1(P, 'uT', RV.t); U1(P, 'uRain', E.wet); U3(P, 'uGain', o.gain || [1.075, 1.06, 1.03]); U3(P, 'uLift', o.lift || [0.012, 0.008, 0.022]); gl.drawArrays(gl.TRIANGLES, 0, 3);
   outPass(F.look.tex[0]);
 }
-function outPass(tex) { const P = GLX.prog.out; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, view.width, view.height); gl.useProgram(P.p); bindTex(0, tex); U1i(P, 'uA', 0); U2(P, 'uSize', RW, RH); U2(P, 'uOut', view.width, view.height); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+function outPass(tex) { const P = GLX.prog.out; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, view.width, view.height); gl.useProgram(P.p); bindTex(0, tex); U1i(P, 'uA', 0); U2(P, 'uSize', RV.pw, RV.ph); U2(P, 'uOut', view.width, view.height); gl.drawArrays(gl.TRIANGLES, 0, 3); }

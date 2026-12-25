@@ -1,5 +1,5 @@
 import sys; sys.path.insert(0,'/home/claude/kr/tools'); from shot import *
-serve(); s=open(ROOT+'/index.html',encoding='utf-8').read().replace('assets/','/at/').replace('<script>',"<script>window.__assets='/at/';window.__keepFrame=true;window.__krPeerCfg={host:'127.0.0.1',port:9009,path:'/',secure:false,key:'peerjs'};</script><script>",1); open(ROOT+'/test/n.html','w',encoding='utf-8').write(s)
+serve(); s=open(ROOT+'/index.html',encoding='utf-8').read().replace('assets/','/assets/').replace('<script>',"<script>window.__assets='/assets/';window.__keepFrame=true;window.__krPeerCfg={host:'127.0.0.1',port:9009,path:'/',secure:false,key:'peerjs'};</script><script>",1); open(ROOT+'/test/n.html','w',encoding='utf-8').write(s)
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--mute-audio','--disable-features=WebRtcHideLocalIpsWithMdns']); P=[]; errs=[]
     for i in range(2):

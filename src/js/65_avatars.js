@@ -64,7 +64,7 @@ function drawBadge(x, yTop, k, name, img, fx) {
   else { vctx.fillStyle = '#5a6a9a'; vctx.beginPath(); vctx.ellipse(cx, cy, rx, ry, 0, 0, TAU); vctx.fill(); vctx.fillStyle = '#fff6e0'; vctx.beginPath(); vctx.arc(cx, cy - ry * 0.2, rx * 0.36, 0, TAU); vctx.fill(); vctx.fillRect(cx - rx * 0.55, cy + ry * 0.25, rx * 1.1, ry * 0.6); }
   if (bang > 0 && d0 >= 12) { blit(pxText('!!', d0 >= 20 ? 2 : 1, '#ffe060', '#140a1a'), cx + rx + 3, cy - ry - 2, 'l', bang); }
   if (bang < 0 && d0 >= 12) { blit(pxText('HA!', d0 >= 20 ? 2 : 1, '#7cf26a', '#140a1a'), cx + rx + 3, cy - ry - 2, 'l', -bang); }
-  if (name && d0 >= 14) { const L = pxText(name, 1, '#fff6e0', '#140a1a'); blit(L, cx, cy - ry - L.height - 2, 'c'); }
+  if (name && d0 >= 14) { const L = pxText(name, 1, '#fff6e0', '#140a1a'); blit(L, cx, cy - ry - LH(L) - 2, 'c'); }
   vctx.imageSmoothingEnabled = prev;
 }
 // the HUD layer, in screen pixels: the photos, round, smooth; on a gasp the brows go up and the mouth drops open

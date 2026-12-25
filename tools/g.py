@@ -2,7 +2,7 @@
 options --w --h --dpr --assets"""
 import sys, base64, time, re; sys.path.insert(0, '/home/claude/kr/tools'); from shot import *
 a = [x for x in sys.argv[1:] if not x.startswith('--')]; o = dict(x[2:].split('=', 1) for x in sys.argv[1:] if x.startswith('--')); serve()
-AS = o.get('assets', '/at/'); s = open(ROOT+'/index.html', encoding='utf-8').read().replace('assets/', AS.lstrip('/') and AS).replace('<script>', f"<script>window.__assets='{AS}';window.__keepFrame=true;</script><script>", 1)
+AS = o.get('assets', '/at/'); s = open(ROOT+'/index.html', encoding='utf-8').read().replace('assets/', AS.lstrip('/') and AS).replace('<script>', f"<script>window.__assets='{AS}';window.__keepFrame=true;window.__SS=2;</script><script>", 1)
 open(ROOT+'/test/g.html', 'w', encoding='utf-8').write(s)
 with sync_playwright() as p:
     b, pg, errs = launch(p, int(o.get('w', 844)), int(o.get('h', 390)), float(o.get('dpr', 1)), o.get('touch', '1') == '1'); n = 0; pg.set_default_timeout(90000)

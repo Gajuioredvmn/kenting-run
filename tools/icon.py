@@ -1,21 +1,15 @@
-"""the app's icon: the sun, the sea, the car.  -> assets/icon.png, assets/icon-192.png"""
-import numpy as np, cv2, sys
-from PIL import Image, ImageDraw
-sys.path.insert(0, 'tools/art')
-N = 128; im = Image.new('RGBA', (N, N), (255, 120, 62, 255)); d = ImageDraw.Draw(im)
-top, bot = np.array([42, 58, 132]), np.array([255, 150, 92])
-for y in range(N):
-    t = min(1, y/78); t = np.floor(t*12)/12; c = (top*(1-t)+bot*t).astype(int); d.line([(0, y), (N, y)], fill=tuple(c)+(255,))
-d.ellipse([28, 16, 100, 88], fill=(255, 214, 84, 255)); d.ellipse([31, 19, 90, 78], fill=(255, 230, 128, 255))
-for i, y in enumerate((62, 70, 78)): d.rectangle([24, y, 104, y+2+i], fill=(255, 150+i*2, 92, 255))
-d.rectangle([0, 82, N, 96], fill=(30, 128, 178, 255))
-rs = np.random.RandomState(4)
-for _ in range(26): x, y = rs.randint(0, N), rs.randint(83, 95); d.line([(x, y), (x+rs.randint(4, 12), y)], fill=(255, 226, 160, 255) if 34 < x < 94 else (92, 186, 214, 255))
-d.polygon([(-20, N), (40, 95), (88, 95), (N+20, N)], fill=(74, 70, 84, 255)); d.rectangle([0, 95, 38, 97], fill=(240, 210, 140, 255)); d.rectangle([90, 95, N, 97], fill=(240, 210, 140, 255))
-d.polygon([(-20, N), (40, 97), (0, 97), (0, N)], fill=(236, 200, 128, 255)); d.polygon([(N+20, N), (88, 97), (N, 97)], fill=(236, 200, 128, 255)); d.line([(64, 97), (64, 101)], fill=(255, 246, 220, 255), width=2)
-z = np.load('art/px/rosso_t20.npz')['im']; ys, xs = np.where(z[..., 3] > 0); z = z[ys.min():ys.max()+1, xs.min():xs.max()+1].astype(np.float32)
-L = np.load('art/px/rosso_t20.npz')['L'][ys.min():ys.max()+1, xs.min():xs.max()+1].astype(np.float32)/255
-m = L[..., 0:1] > .8; g = z[..., :3].mean(-1, keepdims=True)/255; t = np.clip((g-.70)/.30, 0, 1); paint = np.clip(np.array([222, 22, 28])*np.clip(g/.70, 0, 1)**1.15*(1-t*.8)+np.array([255, 128, 104])*t*.8, 0, 255); z[..., :3] = np.where(m, paint, z[..., :3])
-w = 116; h = int(z.shape[0]*w/z.shape[1]); a = z[..., 3:]/255; p = cv2.resize(np.concatenate([z[..., :3]*a, a*255], -1), (w, h), interpolation=cv2.INTER_AREA); al = p[..., 3:]/255; p[..., :3] /= np.maximum(al, .01); p[..., 3] = (al[..., 0] > .5)*255
-c = Image.fromarray(np.clip(p, 0, 255).astype(np.uint8), 'RGBA'); d.ellipse([10, 112, 118, 124], fill=(44, 40, 56, 255)); im.alpha_composite(c, ((N-w)//2, 122-h))
-im.resize((512, 512), 0).convert('RGB').save('assets/icon.png'); im.resize((192, 192), Image.LANCZOS).convert('RGB').save('assets/icon-192.png'); print('ok')
+"""the app's icon out of the game's own drawings: sun, clouds, sea, palm, the red car.  -> assets/icon.png, icon-192.png"""
+import sys, os, numpy as np, cv2; sys.path.insert(0, '/home/claude/kr/tools/art'); from brush import *; from drawcar import ramp
+from PIL import Image
+R = '/home/claude/kr'; AS = os.environ.get('KR_AS', R+'/assets'); N = 1024; im = np.zeros((N, N, 3), np.float32); hx = lambda c: np.array([(c >> 16 & 255), (c >> 8 & 255), c & 255], np.float32)/255
+st = tile(STK[7], N, N, 3); y = np.arange(N)[:, None]/N; t = np.clip(y/.62+st*.018, 0, 1); k = np.floor(t*7)/7; im[:] = hx(0x2f7fe6)*(1-k[..., None])+hx(0xffc48a)*k[..., None]
+Y, X = np.mgrid[0:N, 0:N].astype(np.float32); d = np.hypot(X-560, Y-400)+(soft(12, N, N, 5)-.5)*9; im = np.where((d < 300)[..., None], hx(0xffc832)+(hx(0xfff08a)-hx(0xffc832))*(np.hypot(X-480, Y-300) < 130)[..., None], im); im = np.where((np.abs(d-300) < 9*(.6+.8*soft(24, N, N, 6)))[..., None], hx(0x221c2e), im)
+def lay(im, p, x, y, w=None):
+    if w: s = w/p.shape[1]; a = p[..., 3:]; q = cv2.resize(np.dstack([p[..., :3]*a, a]).astype(np.float32), None, fx=s, fy=s, interpolation=cv2.INTER_AREA if s < 1 else cv2.INTER_CUBIC); a = np.clip(q[..., 3:], 0, 1); p = np.dstack([np.where(a > .004, q[..., :3]/np.maximum(a, .004), 0), a])
+    h, w = p.shape[:2]; x, y = int(x), int(y); x0, y0, x1, y1 = max(0, x), max(0, y), min(N, x+w), min(N, y+h); q = p[y0-y:y1-y, x0-x:x1-x]; a = np.clip(q[..., 3:], 0, 1); im[y0:y1, x0:x1] = im[y0:y1, x0:x1]*(1-a)+np.clip(q[..., :3], 0, 1)*a; return im
+# the road running down to the sea
+sea = Y > 640+(soft(48, N, N, 8)-.5)*10; im = np.where(sea[..., None], np.where((tile(STK[7], N, N, 9) > .6)[..., None], hx(0x5ad0e0), hx(0x1f9cc4)), im); im = np.where((np.abs(Y-642) < 6)[..., None], hx(0x221c2e), im)
+sand = (Y > 690) ; im = np.where(sand[..., None], hx(0xf3dfae), im); e = (Y-690)/(N-690); L, Rr = 470-e*560, 640+e*560; road = sand & (X > L) & (X < Rr); im = np.where(road[..., None], hx(0x5c5c6e)*(1+tile(STK[0], N, N, 4)*.03)[..., None], im); ed = sand & ((np.abs(X-L) < 9) | (np.abs(X-Rr) < 9)); im = np.where(ed[..., None], hx(0x221c2e), im); ln = sand & ((np.abs(X-L-26-e*24) < 5+e*9) | (np.abs(X-Rr+26+e*24) < 5+e*9)); im = np.where(ln[..., None], hx(0xfffaf0), im)
+S = lambda k: np.load(f'{R}/art/px2/{k}.npz'); p = S('s_palm~1')['im'].astype(np.float32)/255; im = lay(im, p, -230, -190, 560); p = S('s_palm~3')['im'].astype(np.float32)/255; im = lay(im, p, 720, 40, 400)
+z = S('rosso_t2'); p = z['im'].astype(np.float32)/255; p[..., :3] = np.where((z['L'][..., :1] > 76), ramp(lum(p[..., :3]), 0xe0141c), p[..., :3]); ys, xs = np.where(p[..., 3] > .1); p = p[ys.min():ys.max()+1, xs.min():xs.max()+1]; w = 900; h = p.shape[0]*w/p.shape[1]; sh = ((X-512)/440)**2+((Y-905)/46)**2 < 1; im = np.where(sh[..., None], im*.45, im); im = lay(im, p, (N-w)/2, 930-h, w)
+pg = tile(SOFT[200], N, N, 1)[..., None]; im = np.clip(im*(1+(pg-.5)*.10), 0, 1); o = Image.fromarray((im*255).astype(np.uint8)); o.resize((512, 512), Image.LANCZOS).save(AS+'/icon.png', optimize=False); o.resize((192, 192), Image.LANCZOS).save(AS+'/icon-192.png'); o.resize((512, 512), Image.LANCZOS).save('/tmp/ink/icon.png'); print('icon')

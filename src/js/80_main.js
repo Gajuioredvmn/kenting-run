@@ -1,11 +1,14 @@
 // ===================== main: boot, loop, render =====================
 const G = { state: 'boot', mode: 'attract', paused: false, t: 0, speed: 1 };
 let VW = 1, VH = 1;
+// how finely the sheet is drawn: as the player asks, and a step coarser each time the phone cannot keep up
+const FINE = { cap: 2.5, slow: 0, n: 0 }, sheetFine = () => (window.__SS || (G.quality === 'low' ? 1.25 : G.quality === 'max' ? 3 : FINE.cap));
+function fineWatch(ms) { if (G.halt || document.hidden || (G.quality || 'high') !== 'high') return; FINE.slow = lerp(FINE.slow, ms > 23 ? 1 : 0, 0.02); if (++FINE.n > 150 && FINE.slow > 0.45 && FINE.cap > 1.34) { FINE.cap = Math.max(1.34, FINE.cap - 0.4); FINE.n = 0; FINE.slow = 0; resize(); } }
 function resize() {
   VW = Math.max(1, innerWidth); VH = Math.max(1, innerHeight);
   RW = clamp(Math.round((RH * VW) / VH), 300, 860); RW += RW & 1; X0 = RW / 2;
-  const dpr = Math.min(2, window.devicePixelRatio || 1); view.width = Math.round(VW * dpr); view.height = Math.round(VH * dpr);
-  hudView.width = RW; hudView.height = RH; vctx.imageSmoothingEnabled = false;
+  const dpr = Math.min(3, window.devicePixelRatio || 1); view.width = Math.round(VW * dpr); view.height = Math.round(VH * dpr);
+  SS = clamp(view.height / RH, 1, sheetFine()); hudView.width = Math.round(RW * HS); hudView.height = RH * HS; vctx.imageSmoothingEnabled = true;
   renderResize(); hudResize();
 }
 addEventListener('resize', resize);
@@ -24,10 +27,10 @@ function updateBackdrop() {
   if (BG.next && (!BG.next.tex || BG.next === BG.set)) { BG.next = null; BG.fade = 0; }
 }
 function render() {
-  vctx.setTransform(1, 0, 0, 1, 0, 0); vctx.clearRect(0, 0, RW, RH);
+  vctx.setTransform(HS, 0, 0, HS, 0, 0); vctx.clearRect(0, 0, RW, RH);
   if (!CV.p || GLX.lost) return;
   const T = todFor(CV.p, CV.s);
-  renderFrame(T); drawMovers(); fxDraw();
+  renderFrame(T); drawMovers(); airDraw(); fxDraw();
   const sp = reduceMotion || G.fx === false ? 0 : clamp((PC.v - 24) / 55, 0, 1) * (RACE.state === 'run' ? 1 : 0.5) + (PC.nitroT > 0 ? 0.5 : 0);
   lookPass({ speed: sp }); RV.flash = Math.max(0, RV.flash - 0.04);
   if (RACE.state === 'ignition') drawIgnition(); else drawPixHud();
@@ -44,7 +47,7 @@ let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
   if (G.halt) return;   // tests stop the loop and drive frames by hand
-  let dt = Math.min(0.05, (now - last) / 1000); last = now;
+  let dt = Math.min(0.05, (now - last) / 1000); fineWatch(now - last); last = now;
   dt *= G.speed;
   if (GLX.lost) return;
   if (G.mode === 'ending') { drawEnding(dt); drawHud(dt); return; }
@@ -70,12 +73,12 @@ function tick(dt) {
     trafficUpdate(dt); RIVALS.update(dt);
     GHOST.record(dt); GHOST.update();
     netUpdate(dt);
-    fxUpdate(dt);
+    fxUpdate(dt); airUpdate(dt);
   }
 }
 async function loadFonts() {
   if (!document.fonts || !document.fonts.load) return;
-  const want = ['900 16px "KR Sign"', '16px "KR Pixel"', '16px "KR Round"'];
+  const want = ['16px "KR Marker"', '16px "KR Hand"'];
   try { await Promise.race([Promise.all(want.map((f) => document.fonts.load(f, '高雄墾丁0123'))), new Promise((r) => setTimeout(r, 6000))]); } catch (e) { /* fonts are optional */ }
 }
 async function boot() {
@@ -86,13 +89,11 @@ async function boot() {
     ASSET.onprog = (k) => bootBar(0.05 + k * 0.8); const t0 = performance.now();
     ATLAS = await (await fetch(ASSET.base + 'atlas.json' + ASSET.v)).json(); registerSprites();
     const N = ATLAS.scenery.n, TN = ATLAS.traffic ? ATLAS.traffic.n : 0, seq = (n, f) => Promise.all(Array.from({ length: n }, (_, i) => loadImg(f(i))));
-    const [pg, li, tr, tm, gr] = await Promise.all([seq(N, (i) => 'p' + i + '.webp'), seq(N, (i) => 'l' + i + '.webp'), seq(TN, (i) => 't' + i + '.webp'), seq(TN, (i) => 'tm' + i + '.webp'), loadImg('ground.webp'), loadFonts(), loadClouds()]);
-    const sg = signPages(); aliasSpr('taipei101', 'taipei'); aliasSpr('jijitrain', 'alitrain'); aliasSpr('boxes', 't_boxes');
-    GLX.tex.page = arrayTex(pg.concat([sg[0]]), 2048, 2048); GLX.tex.light = arrayTex(li.concat([sg[1]]), 1024, 1024, { premul: false });
-    GLX.img = { page: pg }; if (ATLAS.traffic) GLX.img.traf = tr;
+    const [pg, li, tr, tm, gr] = await Promise.all([pagesTex(N, (i) => 'p' + i + '.webp', 2048), pagesTex(N, (i) => 'l' + i + '.webp', 1024, { red: true }), seq(TN, (i) => 't' + i + '.webp'), seq(TN, (i) => 'tm' + i + '.webp'), loadImg('ground.webp'), loadFonts(), loadClouds(), loadImg('brush.webp').then((im) => { GLX.tex.brush = picTex(im, { mip: true, premul: false, wrap: gl.REPEAT, wrapT: gl.REPEAT }); })]);
+    aliasSpr('taipei101', 'taipei'); aliasSpr('jijitrain', 'alitrain'); aliasSpr('boxes', 't_boxes'); GLX.tex.page = pg; GLX.tex.light = li; GLX.img = {}; GLX.trafSz = tr.map((im) => [im.width, im.height]);
     GLX.tex.trafT = tr.map((im) => picTex(im, { mip: true })); GLX.tex.trafM = tm.map((im) => picTex(im, { near: true, premul: false }));
-    const c = canvas(256, 256), g = c.getContext('2d'), tiles = ATLAS.ground.map((_, i) => { const q = canvas(256, 256); q.getContext('2d').drawImage(gr, 0, -256 * i); return q; }); GLX.tex.ground = arrayTex(tiles, 256, 256, { wrap: gl.REPEAT, levels: 9, premul: false }); if (GLX.aniso) gl.texParameterf(gl.TEXTURE_2D_ARRAY, GLX.aniso.TEXTURE_MAX_ANISOTROPY_EXT, 6);
-    { const [da, ga] = await Promise.all([loadImg('dash.webp'), loadImg('garage.webp')]); GLX.img.dash = da; GLX.tex.garage = picTex(ga, { near: true }); }
+    const N1 = gr.width, tiles = ATLAS.ground.map((_, i) => { const q = canvas(N1, N1); q.getContext('2d').drawImage(gr, 0, -N1 * i); return q; }); GLX.tex.ground = arrayTex(tiles, N1, N1, { wrap: gl.REPEAT, levels: Math.log2(N1) + 1, premul: false }); if (GLX.aniso) gl.texParameterf(gl.TEXTURE_2D_ARRAY, GLX.aniso.TEXTURE_MAX_ANISOTROPY_EXT, 6);
+    { const [da, ga] = await Promise.all([loadImg('dash.webp'), loadImg('garage.webp')]); GLX.img.dash = da; GLX.tex.garage = picTex(ga, {}); }
     bootBar(0.88); sceneInit(); renderResize(); await new Promise((r) => setTimeout(r)); bootBar(0.93); buildWorld(); buildBackdrop('kaohsiung');
     fxInit(); uiInit(); avatarInit(); await carArt(CARS[RACE.carIdx || 0].id).load; bootBar(1); G.bootMs = Math.round(performance.now() - t0);
   } catch (e) { console.error(e); bootFail('資料沒有載入完成，請檢查網路後重新整理。'); return; }

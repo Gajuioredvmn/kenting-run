@@ -17,6 +17,6 @@ def launch(p,w=844,h=390,dpr=2,touch=True):
     pg.on('console',lambda m: errs.append('CONSOLE '+m.text[:400]) if m.type=='error' else None)
     pg.route('**/fonts.g*/**',lambda r:r.abort())
     return b,pg,errs
-def boot(pg,url='http://127.0.0.1:8123/index.html',t=240000):
+def boot(pg,url='http://127.0.0.1:8123/index.html',t=90000):
     pg.goto(url,wait_until='commit')
     pg.wait_for_function("window.__kr && __kr.G.state==='race'",timeout=t)

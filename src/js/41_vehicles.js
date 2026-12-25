@@ -2,9 +2,9 @@
 // ---------- the car pictures: a page of driving frames for a car on the road, a page of turntable frames for the garage ----------
 const CARART = {};
 function carArt(id, kind) {
-  const A = CARART[id] || (CARART[id] = {}), k = kind || 'race'; if (A[k]) return A[k]; const M = ATLAS.cars[id]; if (!M) return null;
-  const R = (A[k] = { ready: false, tex: [], mask: [], sz: [], meta: M }), n = M[k + 'N'];
-  R.load = Promise.all(Array.from({ length: n }, (_, i) => Promise.all([loadImg('car_' + id + '_' + k + i + '.webp'), loadImg('car_' + id + '_' + k + i + 'm.webp')]))).then((L) => { L.forEach(([a, b], i) => { R.tex[i] = picTex(a, { mip: k === 'race' }); R.mask[i] = picTex(b, { near: true, premul: false }); R.sz[i] = [a.width, a.height]; }); R.ready = true; return R; });
+  const A = CARART[id] || (CARART[id] = {}), k = kind || 'race', mine = id === CARS[RACE.carIdx || 0].id || (CARS[UI.sel] && id === CARS[UI.sel].id), half = k === 'race' && !mine && !window.__fullcars; if (A[k] && !(A[k].half && !half && A[k].ready)) return A[k]; const M = ATLAS.cars[id]; if (!M) return null; if (A[k]) { A[k].tex.concat(A[k].mask).forEach((t) => gl.deleteTexture(t)); }   /* the others' cars are never seen as near: half the size does for them */
+  const R = (A[k] = { ready: false, half, tex: [], mask: [], sz: [], meta: M }), n = M[k + 'N'];
+  R.load = Promise.all(Array.from({ length: n }, (_, i) => Promise.all([loadImg('car_' + id + '_' + k + i + '.webp'), loadImg('car_' + id + '_' + k + i + 'm.webp')]))).then((L) => { L.forEach(([a, b], i) => { R.sz[i] = [a.width, a.height]; R.tex[i] = picTex(a, { mip: k === 'race', half }); R.mask[i] = picTex(b, { near: true, premul: false, half }); }); R.ready = true; return R; });
   return R;
 }
 function carArtDrop(keep) { for (const id in CARART) for (const k of ['race', 'turn']) { const R = CARART[id][k]; if (R && R.ready && !keep.has(id + ':' + k)) { R.tex.forEach((t) => gl.deleteTexture(t)); R.mask.forEach((t) => gl.deleteTexture(t)); CARART[id][k] = null; } } }
@@ -21,7 +21,7 @@ function drawCarAt(id, x, y, o) {
   const c = Math.cos(o.roll || 0), s = Math.sin(o.roll || 0), px = o.pivot || 0, zd = Math.max(1, z - 2.5);   // it stands on its near wheels
   // window coordinates (220,150 on the ground) to the screen, rolled a little about the outside wheels
   const at = (u, v, zz) => { const dx = (u - 220) * k, dy = (v - 150) * k + (o.hop || 0) * k, rx = px * 66 * k; return [x + rx + (dx - rx) * c - dy * s, y + (dx - rx) * s + dy * c, zz]; };
-  const quad = (P, zz, M4, N4, O4, ox, oy) => { const [pi, tx, ty, w, h, x0, y0] = P, a = x0 + (ox || 0), b = y0 + (oy || 0); dynPoly([at(a, b, zz), at(a + w, b, zz), at(a + w, b + h, zz), at(a, b + h, zz)], [[tx, ty], [tx + w, ty], [tx + w, ty + h], [tx, ty + h]], M4, N4, O4); };
+  const quad = (P, zz, M4, N4, O4, ox, oy) => { const [pi, tx, ty, w, h, x0, y0] = P, W = w / ART, H = h / ART, a = x0 / ART + (ox || 0), b = y0 / ART + (oy || 0); dynPoly([at(a, b, zz), at(a + W, b, zz), at(a + W, b + H, zz), at(a, b + H, zz)], [[tx, ty], [tx + w, ty], [tx + w, ty + h], [tx, ty + h]], M4, N4, O4); };
   const c1 = sRGBf(look.c1), c2 = sRGBf(look.c2), lit = o.lit == null ? 1 : o.lit, alpha = o.ghost ? 0.45 : 1, tread = o.spin || 0;
   const flush = (pg, mode) => dynFlush('car', (U) => { bindTex(0, R.tex[pg]); bindTex(1, R.mask[pg]); U1i(U, 'uCarT', 0); U1i(U, 'uCarM', 1); U2(U, 'uTex', R.sz[pg][0], R.sz[pg][1]); });
   const body = (mode) => { const zz = zd; quad(P, zz, [c1[0], c1[1], c1[2], lit], [c2[0], c2[1], c2[2], o.brake || 0], [mode, tread, o.fog || 0, o.sig ? 2 : alpha]); flush(P[0]); };
@@ -33,13 +33,13 @@ function drawCarAt(id, x, y, o) {
     picFlush();
   }
   body(0);
-  // the plate's letters
-  if (f.plate && look.plate && !o.ghost && k > 0.35) { const T = plateTex(look.plate), q = f.plate; dynPoly(q.map((p) => at(p[0], p[1], zd)), PLATE_UV, [0, 0, 0, lit], [1, 1, 1, 0], [0, 0, 0, 1]); dynFlush('car', (U) => { bindTex(0, T.t); bindTex(1, RV.blank()); U1i(U, 'uCarT', 0); U1i(U, 'uCarM', 1); U2(U, 'uTex', 72, 32); }); }
   if (o.crew !== false && M.crew && M.crew.length) {
     // the crew's frame for this heading: the pose asked for, or sitting back
     let want = o.pose || 'idle', best = -1, bd = 1e9; const ph = o.ph || 0; for (let pass = 0; pass < 2 && best < 0; pass++, want = 'idle') M.crew.forEach((q, j) => { if (q[1] !== want) return; const d = yawDiff(q[0], yaw) * 10 + (q[2] === ph ? 0 : 1); if (yawDiff(q[0], yaw) < 9 && d < bd) { bd = d; best = j; } });
-    if (best >= 0) { const Q = M.raceP['c' + best]; if (Q) { quad(Q, zd, [0, 0, 0, lit], [1, 1, 1, 0], [0, 0, o.fog || 0, alpha], (o.lean || 0), (o.bob || 0)); flush(Q[0]); body(1); } }
+    if (best >= 0) { const Q = M.raceP['c' + best]; if (Q) { quad(Q, zd, [0, 0, 0, lit], [1, 1, 1, 0], [0, 0, o.fog || 0, alpha], (o.lean || 0), (o.bob || 0) - 8); flush(Q[0]); body(1);   } }   // they sit up: heads and shoulders clear of the headrests
   }
+  // the plate's letters
+  if (f.plate && f.plate.length && Math.abs(yaw) < 80 && f.plate[1][0] - f.plate[0][0] > 2 && look.plate && !o.ghost && k > 0.35) { const T = plateTex(look.plate), q = f.plate; dynPoly(q.map((p) => at(p[0], p[1], zd)), PLATE_UV, [0, 0, 0, lit], [1, 1, 1, 0], [0, 0, 0, 1]); dynFlush('car', (U) => { bindTex(0, T.t); bindTex(1, RV.blank()); U1i(U, 'uCarT', 0); U1i(U, 'uCarM', 1); U2(U, 'uTex', 72, 32); }); }
   return { at, frame: f, idx: i };
 }
 const PLATES = {}, PLATE_UV = [[0, 0], [72, 0], [72, 32], [0, 32]];
@@ -75,11 +75,14 @@ function drawVehicle(v) {
   const T = ATLAS.traffic; if (!T) return; if (v.train) return drawTrain(v); if (!v.art) dressVehicle(v); const V = T.v[v.art]; if (!V) return; if (!projS(v.p, v.s - v.len / 2, v.x, 0, _vp) || _vp.cz > 1100 || _vp.cz < 1) return;
   // which side it shows: the road's heading there less the bearing it is seen at
   const br = Math.atan2(_vp.x - X0, FOC), turn = v.lc && v.sigT > v.lc.wait ? Math.sign(v.lc.x - v.x) * 5 : 0; const yaw = (_vp.hd - br) / D2R + turn + (v.wob > 0 ? Math.sin(G.t * 26) * 9 * v.wob : 0), i = nearFrame(V.fr, -yaw, (f) => f[0]), F = V.fr[i], k = _vp.k / V.ppm;
-  const [, pi, tx, ty, w, h, ax, ay] = F, x = _vp.x - ax * k, y = _vp.y - ay * k; if (x > RW || x + w * k < 0 || h * k < 1.5) return; const lit = shadeAt(v.p, v.s, v.x), wb = v.wob > 0 ? Math.sin(G.t * 38) * 2 * v.wob * k * 4 : 0;
-  dynQuad(x + wb, y, x + w * k + wb, y + h * k, _vp.cz, tx, ty, tx + w, ty + h, [v.c1[0], v.c1[1], v.c1[2], lit], [v.c2[0], v.c2[1], v.c2[2], Math.max(v.brake || 0, RV.env.head > 0.3 ? 0.4 : 0)], [0, 0, 1, clamp((_vp.cz - 1.4) / 2.6, 0.05, 1)]); DYN.pg = pi; trafficFlush(pi);   // it thins out as it slides past the lens
+  const al = clamp((_vp.cz - 1.9) / 0.9, 0, 1); if (al < 0.04) return; const [, pi, tx, ty, w, h, ax, ay] = F; let x = _vp.x - ax * k; const y = _vp.y - ay * k; 
+  // a neighbour drawn level with us keeps to its own lane: its near end is really farther out than the picture, taken from behind, can show
+  if (_vp.cz < 7.5 && v.p === PC.piece && PC.scrX != null && HUD.carVisible !== false) { const d = v.x - PC.x, u = clamp((7.5 - _vp.cz) / 1.6, 0, 1), hw = (PC.scrBW || 134) * 0.56 + 5; if (d < -1.7) x = lerp(x, Math.min(x, PC.scrX - hw - w * k), u); else if (d > 1.7) x = lerp(x, Math.max(x, PC.scrX + hw), u); }
+  if (x > RW || x + w * k < 0 || h * k < 1.5) return; const lit = shadeAt(v.p, v.s, v.x), wb = v.wob > 0 ? Math.sin(G.t * 38) * 2 * v.wob * k * 4 : 0;
+  dynQuad(x + wb, y, x + w * k + wb, y + h * k, _vp.cz, tx, ty, tx + w, ty + h, [v.c1[0], v.c1[1], v.c1[2], lit], [v.c2[0], v.c2[1], v.c2[2], Math.max(v.brake || 0, RV.env.head > 0.3 ? 0.4 : 0)], [0, 0, 1, al]); DYN.pg = pi; trafficFlush(pi);   // it thins out as it slides past the lens
   if (v.sig && (Math.floor(G.t * 3) & 1)) { const r = Math.max(1.5, 0.12 * _vp.k); dynQuad(_vp.x + v.sig * v.wid * 0.42 * _vp.k - r, _vp.y - 0.8 * _vp.k - r, _vp.x + v.sig * v.wid * 0.42 * _vp.k + r, _vp.y - 0.8 * _vp.k + r, _vp.cz - 0.1, 0, 0, 1, 1, [-1, 2, 1.6, 1], [1, 0.65, 0.1, 0.3], NO4); picFlush(); }
 }
-function trafficFlush(pi) { dynFlush('car', (U) => { bindTex(0, GLX.tex.trafT[pi]); bindTex(1, GLX.tex.trafM[pi]); U1i(U, 'uCarT', 0); U1i(U, 'uCarM', 1); U2(U, 'uTex', 2048, 2048); }); }
+function trafficFlush(pi) { dynFlush('car', (U) => { bindTex(0, GLX.tex.trafT[pi]); bindTex(1, GLX.tex.trafM[pi]); U1i(U, 'uCarT', 0); U1i(U, 'uCarM', 1); U2(U, 'uTex', GLX.trafSz[pi][0], GLX.trafSz[pi][1]); }); }
 function drawTrain(v) { if (v.horned !== false && v.coach) return; if (!projS(v.p, v.s - v.len / 2, v.x, 0, _vp) || _vp.cz > 900) return; picAt('trainfront#' + (v.kindI || 0), _vp.x, _vp.y, _vp.cz, _vp.k, { lit: 1 }); picFlush(); }
 // ---------- people and processions on the road ----------
 const _hp = {};
@@ -107,7 +110,7 @@ function movers() {
   return L.sort((a, b) => b[0] - a[0]);
 }
 function drawMovers() {
-  const me = 6; let done = HUD.carVisible === false; for (const [d, k, o] of movers()) { if (d < 0.8) continue; if (!done && d < me - 0.4) { drawPlayerCar(); done = true; } if (k === 0) drawVehicle(o); else if (k === 1) drawHazard(o); else if (k === 2) drawGhost(); else if (k === 3) drawRival(o); else if (k === 4) drawRacer(o); } if (!done) drawPlayerCar();
+  const me = 6; let done = HUD.carVisible === false || (RACE.state === 'ignition' && IGN.on && IGN.drop < 0.3); for (const [d, k, o] of movers()) { if (d < 0.8) continue; if (!done && d < me - 0.4) { drawPlayerCar(); done = true; } if (k === 0) drawVehicle(o); else if (k === 1) drawHazard(o); else if (k === 2) drawGhost(); else if (k === 3) drawRival(o); else if (k === 4) drawRacer(o); } if (!done) drawPlayerCar();
 }
 function dynShadows() {
   const add = (p, s, x, len, wid, a, y) => blobAt(p, s, x, len, wid, a, y); const E = RV.env, a = (0.46 - 0.1 * E.low) * (1 - E.wet * 0.5) * (1 - E.night * 0.4);
@@ -140,7 +143,7 @@ const PUFF_COLS = { smoke: [0.93, 0.94, 0.97], sand: [0.96, 0.87, 0.66], grass: 
 function fxDraw() {
   const zc = PC.scrZ || 6; for (const q of FX.puffs) { const z = Math.max(1, zc - (q.bk ? 2.2 : 2.9));
     const u = q.t / q.life; let s, c, M;
-    if (q.kind === 'sparks' || q.kind === 'fire' || q.kind === 'glass') { s = q.kind === 'fire' ? lerp(q.s0, q.s1, u) * 1.3 : u < 0.5 ? 3 : 2; c = q.kind === 'glass' ? (Math.floor(q.t * 30) & 1 ? [1, 1, 1] : [1, 0.42, 0.3]) : u < 0.25 ? [1, 1, 1] : u < 0.5 ? (q.kind === 'fire' ? [0.55, 0.9, 1] : [1, 0.9, 0.5]) : u < 0.75 ? [1, 0.78, 0.2] : [1, 0.4, 0.12]; M = [-2, 2, q.kind === 'glass' ? 0 : 1.2, 1]; dynQuad(q.x - s / 2, q.y - s / 2, q.x + s / 2, q.y + s / 2, z, 0, 0, 1, 1, M, [c[0], c[1], c[2], 0], NO4); continue; }
+    if (q.kind === 'sparks' || q.kind === 'fire' || q.kind === 'glass') { s = q.kind === 'fire' ? lerp(q.s0, q.s1, u) * 1.3 : u < 0.5 ? 3 : 2; c = q.kind === 'glass' ? (Math.floor(q.t * 30) & 1 ? [1, 1, 1] : [1, 0.42, 0.3]) : u < 0.25 ? [1, 1, 1] : u < 0.5 ? (q.kind === 'fire' ? [0.55, 0.9, 1] : [1, 0.9, 0.5]) : u < 0.75 ? [1, 0.78, 0.2] : [1, 0.4, 0.12]; M = [-2, 2, q.kind === 'glass' ? 0 : 1.2, 1]; { const v = Math.hypot(q.vx, q.vy) || 1, ux = q.vx / v, uy = q.vy / v, L = q.kind === 'glass' ? s * 0.9 : s * (0.9 + v * 0.012), W = q.kind === 'fire' ? s * 0.42 : 0.85; for (const [e, cc, dz] of [[0.7, [0.16, 0.10, 0.18], 0.02], [0, c, 0]]) dynPoly([[q.x - ux * (L + e), q.y - uy * (L + e), z + dz], [q.x - uy * (W + e), q.y + ux * (W + e), z + dz], [q.x + ux * (L * 0.6 + e), q.y + uy * (L * 0.6 + e), z + dz], [q.x + uy * (W + e), q.y - ux * (W + e), z + dz]], NOUV, e ? [-2, 2, 0, 0.8] : M, [cc[0], cc[1], cc[2], 0], NO4); } continue; }
     s = lerp(q.s0, q.s1, Math.sqrt(u)) * 1.25; c = PUFF_COLS[q.kind] || PUFF_COLS.smoke; const a = q.a * (u < 0.5 ? 0.82 : 0.82 * (1 - ((u - 0.5) / 0.5) ** 1.5));
     if (q.sd == null) q.sd = Math.random(); s *= 0.52; dynQuad(q.x - s, q.y - s, q.x + s, q.y + s, z, 0, 0, 1, 1, [-3, 1, 0, a], [c[0], c[1], c[2], 0], [q.sd, u, 0, 0]);
   }

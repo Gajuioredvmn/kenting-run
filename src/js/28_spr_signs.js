@@ -1,4 +1,4 @@
-// ===================== signs with words on them, drawn when the game starts onto a page of their own =====================
+// ===================== the sights along the road: their names, which their brown signs and stamps carry (tools/signs.py draws the signs) =====================
 const SIGHTS = [
     ['kpmc', '高雄流行音樂中心', 'Kaohsiung Music Center'], ['harborbridge', '大港橋', 'Great Harbor Bridge'], ['pier2', '駁二藝術特區', 'Pier-2 Art Center'],
     ['dome', '美麗島站', 'Formosa Boulevard'], ['pagodas', '蓮池潭・龍虎塔', 'Dragon & Tiger Pagodas'], ['lrt', '高雄輕軌', 'Kaohsiung LRT'], ['tower85', '85 大樓', '85 Sky Tower'],
@@ -35,35 +35,4 @@ const SIGHTS = [
     ['ontracks', '前方上鐵軌・小心火車', 'RAILWAY AHEAD'],
     ['sheding', '社頂自然公園', 'Sheding Park'], ['shadao', '砂島', 'Shadao'], ['hongchaikeng', '紅柴坑', 'Hongchaikeng'], ['nanwan', '南灣', 'Nanwan'], ['xiaowan', '小灣', 'Xiaowan'], ['bananabay', '香蕉灣', 'Banana Bay'],
 ];
-const SIGN_FONT = '"KR Sign","Noto Sans TC","PingFang TC",sans-serif';
-function signPages() {
-  const c = canvas(2048, 2048), g = c.getContext('2d'), l = canvas(1024, 1024), lg = l.getContext('2d'), PG = ATLAS.scenery.n; let X = 6, Y = 6, rowH = 0; lg.scale(0.5, 0.5); g.textBaseline = 'middle'; g.lineJoin = 'round';
-  const place = (name, w, h, ppm, o, draw, glow) => {
-    if (X + w + 6 > 2048) { X = 6; Y += rowH + 8; rowH = 0; } g.save(); g.translate(X, Y); draw(g, w, h); g.restore(); if (glow) { lg.fillStyle = 'rgb(' + glow + ',' + glow + ',' + glow + ')'; lg.fillRect(X, Y, w, o.glowH || h); }
-    const S = { id: SPRL.length, name, pg: PG, x: X, y: Y, w, h, ppm, ax: 0.5, base: 1, ww: w / ppm, wh: h / ppm, up: h / ppm, sway: 0, collide: 0.1, flat: !!o.flat }; Object.assign(S, o.set || {}); SPR[name] = S; SPRL.push(S); X += w + 8; rowH = Math.max(rowH, h);
-  };
-  const fit = (g, t, x, y, size, maxW, col, al) => { g.font = '900 ' + size + 'px ' + SIGN_FONT; const w = g.measureText(t).width; g.fillStyle = col; g.textAlign = al || 'center'; g.save(); g.translate(x, y); if (w > maxW) g.scale(maxW / w, 1); g.fillText(t, 0, 0); g.restore(); };
-  const post = (g, x, y0, y1) => { g.fillStyle = '#6f7780'; g.fillRect(x - 3, y0, 6, y1 - y0); g.fillStyle = '#c2c8ce'; g.fillRect(x - 3, y0, 2, y1 - y0); };
-  const plate = (g, w, h, base, rim) => { g.fillStyle = '#23272c'; g.fillRect(0, 0, w, h); g.fillStyle = rim || '#f6f5ee'; g.fillRect(1, 1, w - 2, h - 2); g.fillStyle = base; g.fillRect(4, 4, w - 8, h - 8); g.fillStyle = 'rgba(255,255,255,.10)'; g.fillRect(4, 4, w - 8, (h - 8) * 0.42); };
-  // brown sight signs: the name, the English under it, an arrow on the road's side
-  for (const [id, zh, en] of SIGHTS) place('sight_' + id, 148, 116, 40, { glowH: 62 }, (g, w, h) => { post(g, 30, 50, h); post(g, w - 30, 50, h); plate(g, w, 62, id === 'ontracks' ? '#f2b81a' : '#7a4a22'); const k = id === 'ontracks' ? '#17171b' : '#fff'; fit(g, zh, w / 2, 25, 27, w - 18, k); fit(g, en, w / 2, 48, 12, w - 18, id === 'ontracks' ? '#17171b' : '#f0dcb8'); }, 60);
-  // fork signs: green, the route on a shield, where it goes
-  for (const id in STAGES) { const sg = STAGES[id].sign; if (!sg) continue; for (const d of [-1, 1]) { const L = d < 0 ? sg.L : sg.R; place('fork_' + id + (d < 0 ? '_L' : '_R'), 236, 132, 40, {}, (g, w, h) => {
-      plate(g, w, h, '#0c7446'); const ax = d < 0 ? 30 : w - 30, tx = d < 0 ? 62 : 14, tw = w - 80; g.strokeStyle = '#fff'; g.lineWidth = 9; g.beginPath(); g.moveTo(ax, h - 16); g.lineTo(ax, 58); g.lineTo(ax + d * 10, 40); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(ax + d * 22, 16); g.lineTo(ax + d * 24, 50); g.lineTo(ax - d * 6, 34); g.fill();
-      fit(g, L[0], tx, 34, 33, tw, '#fff', 'left'); g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(tx, 56, tw, 2); fit(g, L[1], tx, 77, 24, tw, '#fff', 'left'); fit(g, L[2], tx, 107, 21, tw, '#ffe89a', 'left'); }, 70); } }
-  place('gore', 120, 130, 40, { set: { collide: 0.5 } }, (g, w, h) => { post(g, w / 2, 60, h); plate(g, w, 64, '#f4c21a', '#17171b'); g.strokeStyle = '#17171b'; g.lineWidth = 9; for (const s of [-1, 1]) for (const o of [16, 36]) { g.beginPath(); g.moveTo(w / 2 + s * (o - 8), 12); g.lineTo(w / 2 + s * (o + 8), 32); g.lineTo(w / 2 + s * (o - 8), 52); g.stroke(); } }, 90);
-  // paint on the road
-  const road = (name, w, h, f) => place(name, w, h, 32, { flat: true }, (g, W, H) => { f(g, W, H); // worn: specks missing
-    g.globalCompositeOperation = 'destination-out'; const r = mulberry(strSeed(name)); for (let i = 0; i < W * H / 26; i++) { g.globalAlpha = 0.25 + r() * 0.5; g.fillRect(r() * W | 0, r() * H | 0, 1 + r() * 2, 1 + r() * 3); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; });
-  for (const t of ['慢', '墾', '丁', '減', '速', '往', '台', '北', '東', '花', '蓮', '港', '南', '6', '7', '0']) road('w_' + t, 72, 160, (g, w, h) => { g.save(); g.scale(1, h / 78); fit(g, t, w / 2, 40, 70, w - 4, '#f4f2ea'); g.restore(); });
-  road('w_up', 44, 170, (g, w, h) => { g.fillStyle = '#f4f2ea'; g.fillRect(w / 2 - 5, 62, 10, h - 64); g.beginPath(); g.moveTo(w / 2, 2); g.lineTo(w - 6, 68); g.lineTo(6, 68); g.fill(); });
-  for (const s of [-1, 1]) road(s < 0 ? 'w_left' : 'w_right', 76, 170, (g, w, h) => { if (s > 0) { g.translate(w, 0); g.scale(-1, 1); } g.fillStyle = '#f4f2ea'; g.fillRect(48, 60, 10, h - 62); g.beginPath(); g.moveTo(58, 60); g.quadraticCurveTo(56, 36, 34, 34); g.lineTo(34, 46); g.quadraticCurveTo(48, 48, 48, 66); g.fill(); g.beginPath(); g.moveTo(4, 40); g.lineTo(36, 10); g.lineTo(36, 70); g.fill(); });
-  road('w_check', 128, 64, (g, w, h) => { for (let j = 0; j < 4; j++) for (let i = 0; i < 8; i++) { g.fillStyle = (i + j) & 1 ? '#1c1c20' : '#f4f2ea'; g.fillRect(i * 16, j * 16, 16, 16); } });
-  road('w_zebra', 128, 96, (g, w, h) => { g.fillStyle = '#f4f2ea'; for (let i = 0; i < 4; i++) g.fillRect(4 + i * 32, 0, 18, h); });
-  road('w_stop', 128, 14, (g, w, h) => { g.fillStyle = '#f4f2ea'; g.fillRect(0, 0, w, h); });
-  road('w_box', 96, 60, (g, w, h) => { g.strokeStyle = '#f4f2ea'; g.lineWidth = 4; g.strokeRect(2, 2, w - 4, h - 4); });
-  // railway beds, seen from above: ballast, sleepers, two rails; and the tram's lawn
-  const track = (name, wm, lawn) => place(name, wm * 32, 128, 32, { flat: true }, (g, W, H) => { const r = mulberry(5); g.fillStyle = lawn ? '#5aa03e' : '#857b70'; g.fillRect(0, 0, W, H); for (let i = 0; i < W * H / 9; i++) { g.fillStyle = lawn ? ['#3f8430', '#6cb44a', '#86c85c', '#4c9438'][r() * 4 | 0] : ['#6a6158', '#9a9084', '#b0a698', '#5a524a'][r() * 4 | 0]; g.fillRect(r() * W | 0, r() * H | 0, 2, lawn ? 3 : 2); } const c = lawn ? [W * 0.30, W * 0.70] : [W / 2]; for (const x of c) { if (!lawn) for (let y = 3; y < H; y += 21.33) { g.fillStyle = '#4c423a'; g.fillRect(x - 40, y | 0, 80, 9); g.fillStyle = '#9c948a'; g.fillRect(x - 39, y | 0, 78, 7); } for (const s of [-23, 23]) { g.fillStyle = lawn ? '#8a857a' : '#4a4038'; g.fillRect(x + s - 4, 0, 8, H); g.fillStyle = '#d8dee4'; g.fillRect(x + s - 2, 0, 4, H); } } });
-  track('w_track', 4, false); track('w_lawntrack', 8, true);
-  return [c, l];
-}
+const SIGN_FONT = '"KR Marker","Noto Sans TC","PingFang TC",sans-serif';

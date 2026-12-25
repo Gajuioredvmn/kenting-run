@@ -31,8 +31,10 @@ const DASH = { spd: [379.9, 299.3, 39.2], rpm: [480.1, 299.3, 39.2], key: [546.2
 function drawIgnition() {
   const im = GLX.img && GLX.img.dash; if (!im || !IGN.on) return; const g = vctx, d = sstep(clamp(IGN.drop, 0, 1)), sh = IGN.crank ? (Math.random() - 0.5) * 2.4 : IGN.caught ? Math.sin(G.t * 70) * 0.5 : 0, ox = Math.round(X0 - 430 + sh * 0.6), oy = Math.round(d * 210 + sh);
   // the windscreen frame lifts away as the dash drops
-  g.save(); if (RW > 850) { g.fillStyle = '#141318'; g.fillRect(0, 204 + oy, RW, RH); } g.drawImage(im, 0, 0, 860, 200, ox, Math.round(-d * 230), 860, 200); g.drawImage(im, 0, 200, 860, 160, ox, 200 + oy, 860, 160);
+  g.save(); if (RW > 850) { g.fillStyle = '#141318'; g.fillRect(0, 204 + oy, RW, RH); } const q = im.width / 860; g.drawImage(im, 0, 0, 860 * q, 200 * q, ox, Math.round(-d * 230), 860, 200); g.drawImage(im, 0, 200 * q, 860 * q, 160 * q, ox, 200 + oy, 860, 160);
   const dial = (q, v, col) => { const a = (225 - 270 * clamp(v, 0, 1)) * D2R, c = Math.cos(a), s = -Math.sin(a), x = q[0] + ox, y = q[1] + oy; g.fillStyle = col; for (let r = -6; r < q[2] - 6; r++) g.fillRect(Math.round(x + c * r) - (r < 14 ? 1 : 0), Math.round(y + s * r) - (r < 14 ? 1 : 0), r < 14 ? 3 : 2, r < 14 ? 3 : 2); g.fillStyle = '#26262c'; g.fillRect(Math.round(x) - 4, Math.round(y) - 4, 8, 8); };
+  // the station on the radio
+  { const y = 240 + oy; g.fillStyle = IGN.acc ? '#ffc24a' : '#6a4a24'; wobPoly(g, [[621 + ox, y - 8], [690 + ox, y - 8.5], [690 + ox, y + 8], [621 + ox, y + 8]], 3, 1); g.fill(); const T = letter((SONGS[UI.song] || SONGS[0]).name, 11, IGN.acc ? '#4a2410' : '#2a1a10', null, { j: 0.4 }); g.drawImage(T, 655 + ox - Math.min(LW(T), 64) / 2, y - LH(T) / 2, Math.min(LW(T), 64), LH(T)); }
   // the light behind the dials comes up with the key
   if (IGN.acc) { g.globalAlpha = 0.16; g.fillStyle = '#ffb45a'; for (const q of [DASH.spd, DASH.rpm]) { g.beginPath(); g.arc(q[0] + ox, q[1] + oy, q[2] - 1, 0, TAU); g.fill(); } g.globalAlpha = 1; }
   const sweep = IGN.acc && !IGN.caught ? Math.max(0, Math.sin(clamp((IGN.t - IGN_T.acc) / 0.55, 0, 1) * Math.PI)) : 0; dial(DASH.spd, sweep, '#ff5a2a'); dial(DASH.rpm, IGN.caught ? clamp(PC.rpm / 9000, 0, 1) : IGN.crank ? 0.05 + Math.random() * 0.05 : sweep, '#ff5a2a');

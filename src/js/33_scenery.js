@@ -9,6 +9,8 @@ const RAIL_TEX = {     // repeat length (m), height (m), solid: a wall to the ca
 };
 // what may be mirrored for variety: growing things, stones and people — never anything with writing on it
 const FLIP_OK = /^(bamboo|banana|banyan|betel|bougain|bush|camphor|cane|casuarina|coral|cypress|dune|flame|flowers|hemlock|hibiscus|hill|knoll|mango|mangrove|palm|pandanus|reeds|rock|royal|sakura|searock|shade|terminalia|tuft|tung|planter|walkers|ped|umbrella|pole|crop|tea|rice)(#|$)/;
+const WATER_OK = /^(sight_\w+|curve|chev|lamp1|lamp2|lampC|lampK|pole|dppylon|nuke|station|grandstand|dune|pier2|searock|sailboat|fishboat|lakeboat|ferry|oysters|aerator|mangrove|reeds|coral|tetra|boardwalk|jetski|yehliurocks|flyrock|sailrock|frogrock|catrock|queenhead|jialeshui|windmill|rock|egrets|kingboat|harborbridge|loversbridge|sanxiantai|crystalchurch|t_ship|mingrass|mast|shuishe|dam|kite|balloon|gondola|buddha|pagodas|lighthouse|cijinlight|fuguijiao)(#|$)/;
+const inWater = (p, s, x) => waterAt(p, s, x) > 0.12;
 class Deco {
   constructor(p) { this.p = p; this.rnd = mulberry(p.seed ^ 0x9e3779b9); if (!p.land) shapeLand(p); p.faces = []; }
   // lateral x of a point `off` metres beyond the paved edge on side sg (+1 right, -1 left)
@@ -28,6 +30,8 @@ class Deco {
     if (!o.landmark && !o.onroad && this.p.land) { const i = Math.round(clamp(s, 0, this.p.L) / DS), q = x > 0 ? 1 : 0, d = q ? x - this.p.outerR(i) : this.p.outerL(i) - x; if (d > 14 && d > this.p.land.clampD[q][i] - 4) return null; }
     // nothing big hangs over the paving: it is set back until it clears the edge
     if (!o.onroad && S.ww * sc > 5 && !S.sway && (o.y || 0) < 3) { const w = S.ww * sc * (o.sx || 1), i = Math.round(s / DS), L = this.p.outerL(i), R = this.p.outerR(i), ax = o.flip ? 1 - S.ax : S.ax; if (x > 0) x = Math.max(x, R + 0.4 + ax * w); else x = Math.min(x, L - 0.4 - (1 - ax) * w); }
+    // and only what belongs in water stands in it
+    if (!o.onroad && !o.abs && (o.y || 0) < 1 && this.p.land && !WATER_OK.test(S.name) && inWater(this.p, s, x)) { if (Deco.wet) Deco.wet[S.name.split('#')[0]] = (Deco.wet[S.name.split('#')[0]] || 0) + 1; return null; }
     const g = o.onroad || o.abs ? 0 : landAt(this.p, s, x);
     this.p.sprites.push({ s, x, id: S.id, sc, flip: o.flip != null ? !!o.flip : FLIP_OK.test(S.name) && this.rnd() < 0.5, y: (o.y || 0) + g, sway: o.sway != null ? o.sway : S.sway, ph: this.rnd(), sx: o.sx || 1, lm: o.landmark ? 1 : 0, sh: o.shadow === false || (o.y || 0) > 0.5 ? 0 : 1, lit: o.lit == null ? 1 : o.lit });
     if (S.collide > 0 && o.collide !== false) this.collide(s, x + (0.5 - S.ax) * S.ww * sc, Math.min(1.6, (S.ww * sc * (o.sx || 1) * S.collide) / 2) + 0.15, 0.6, o.kind || 'solid');

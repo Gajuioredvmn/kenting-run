@@ -27,7 +27,7 @@ function texParam(t, min, mag, wrapS, wrapT) { gl.texParameteri(t, gl.TEXTURE_MI
 function floatTex(w, h, data) { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, w, h, 0, gl.RGBA, gl.FLOAT, data); texParam(gl.TEXTURE_2D, gl.NEAREST, gl.NEAREST, gl.CLAMP_TO_EDGE); return t; }
 function picTex(img, o) {
   o = o || {}; const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, o.premul !== false);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, img); if (o.mip) { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 4); }
+  if (o.half) { const c = canvas(img.width / 2, img.height / 2), g = c.getContext('2d'); g.imageSmoothingEnabled = !o.near; g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, c.width, c.height); img = c; } gl.texImage2D(gl.TEXTURE_2D, 0, o.near ? gl.RGBA4 : gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, img); if (o.mip) { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 4); }
   texParam(gl.TEXTURE_2D, o.mip ? gl.LINEAR_MIPMAP_LINEAR : o.near ? gl.NEAREST : gl.LINEAR, o.near ? gl.NEAREST : gl.LINEAR, o.wrap || gl.CLAMP_TO_EDGE, o.wrapT || gl.CLAMP_TO_EDGE); return t;
 }
 function bindTex(unit, tex, arr) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(arr ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D, tex); }
@@ -41,6 +41,16 @@ function loadImg(f) {
 function arrayTex(imgs, w, h, o) {
   o = o || {}; const t = gl.createTexture(), T = gl.TEXTURE_2D_ARRAY; gl.bindTexture(T, t); const lv = o.levels || 5; gl.texStorage3D(T, lv, gl.RGBA8, w, h, imgs.length); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, o.premul !== false);
   imgs.forEach((im, i) => gl.texSubImage3D(T, 0, 0, 0, i, w, h, 1, gl.RGBA, gl.UNSIGNED_BYTE, im)); gl.generateMipmap(T); texParam(T, gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR, o.wrap || gl.CLAMP_TO_EDGE); return t;
+}
+// the big pages: fetched three at a time, handed to the card and let go at once; a phone that is short of memory gets them a little smaller
+const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), PAGE_K = window.__PAGEK || (IS_IOS || (navigator.deviceMemory && navigator.deviceMemory <= 4) ? 0.75 : 1);
+async function pagesTex(n, name, size, o) {
+  o = o || {}; const T = gl.TEXTURE_2D_ARRAY, t = gl.createTexture(), w = Math.round(size * PAGE_K); while (gl.getError() !== gl.NO_ERROR); gl.bindTexture(T, t); gl.texStorage3D(T, 5, o.red ? gl.R8 : gl.RGBA8, w, w, n); let k = 0;
+  const work = async () => { while (k < n) { const i = k++; let im = await loadImg(name(i)); if (im.width !== w) { const c = canvas(w, w), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, w, w); im = c; } gl.bindTexture(T, t); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !o.red); gl.texSubImage3D(T, 0, 0, 0, i, w, w, 1, o.red ? gl.RED : gl.RGBA, gl.UNSIGNED_BYTE, im);
+    // a browser that will not take one channel from a picture is given the numbers instead
+    if (o.red && gl.getError() !== gl.NO_ERROR) { const c = canvas(w, w), g = c.getContext('2d'); g.drawImage(im, 0, 0, w, w); const d = g.getImageData(0, 0, w, w).data, r = new Uint8Array(w * w); for (let j = 0; j < r.length; j++) r[j] = d[j * 4]; gl.texSubImage3D(T, 0, 0, 0, i, w, w, 1, gl.RED, gl.UNSIGNED_BYTE, r); }
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); } };
+  await Promise.all([work(), work(), work()]); gl.bindTexture(T, t); gl.generateMipmap(T); texParam(T, gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR, gl.CLAMP_TO_EDGE); return t;
 }
 let ATLAS = null;            // assets/atlas.json
 const SPR = {}, SPRL = [], VARS = {};

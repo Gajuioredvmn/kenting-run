@@ -115,7 +115,7 @@ def cars():
     print('cars', len(J), tot//1024, 'KB'); return J
 def ground():
     fs = sorted(glob.glob(f'{OUT}/ground/*.png')); n = len(fs); im = np.vstack([cv2.cvtColor(cv2.imread(f), cv2.COLOR_BGR2RGB) for f in fs]); sz = webp(f'{AS}/ground.webp', im, False, 90); print('ground', n, sz//1024, 'KB'); return [os.path.basename(f)[:-4] for f in fs]
-if __name__ == '__main__':
+if __name__ == "__main__":
     what = sys.argv[1:] or ['all']; f = f'{AS}/atlas.json'; J = json.load(open(f)) if os.path.exists(f) else {}
     for n, g in (('ground', ground), ('scenery', scenery), ('traffic', traffic), ('cars', cars)):
         if n in what or 'all' in what: J[n] = g()

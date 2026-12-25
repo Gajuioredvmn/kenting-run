@@ -1,6 +1,6 @@
 # 衝向寶島 FORMOSA RUN
 
-從高雄港出發，開到台灣十個終點的像素風公路賽車（原名「衝向墾丁」）。
+從高雄港出發，開到台灣十個終點的 2D 手繪風公路賽車（原名「衝向墾丁」）。
 
 - 遊玩：https://gajuioredvmn.github.io/kenting-run/ （手機請橫著拿）
 - Android APK：右邊 Releases 的 `FormosaRun.apk`，每次更新自動重建
@@ -24,7 +24,7 @@
 
 - `index.html`：`python3 build.py` 把 `src/` 合成的一頁，不要直接改它
 - `src/js/`：程式（依檔名順序接起來）；`src/head.html` 樣式、`src/body.html` 骨架
-- `assets/`：圖、字型、音樂。圖由 `tools/art/`（Blender 的 Python 模組 `bpy`）算出來，再用 `tools/pack.py` 轉成像素、拼頁；音樂由 `tools/song.py` 用遊戲裡的樂器錄成
+- `assets/`：圖、字型、音樂。每張圖先用 `tools/art/`（Blender 的 Python 模組 `bpy`）算出形狀、光線和深度，再由 `brush.py`、`drawcar.py` 照著勾墨線、上水彩筆觸，最後用 `tools/pack2.py` 拼頁；音樂由 `tools/song.py` 用遊戲裡的樂器錄成
 - `android/`：把同一頁包成 APK 的外殼
 
-字型都是開源授權（SIL OFL）：思源黑體 Noto Sans TC、俐方體 11 號 Cubic 11、jf open 粉圓。
+字型都是開源授權（SIL OFL）：霞鶩漫黑 LXGW Marker Gothic、芫荽 Iansui。

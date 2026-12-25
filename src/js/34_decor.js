@@ -3,25 +3,25 @@
 // undergrowth in between, clusters set back, a tree line further out, big trees on the far hills.
 // near: [every m, kinds, offset range]; under: [chance per 2 m, kinds, offset]; mid: [every m, kinds, offsets, count]; far / hill: [every m, kinds, offsets]
 const LIFE = {
-  grass: { near: [8, ['palm', 'palm', 'banyan', 'mango', 'betel', 'bougain'], [1.0, 3.5]], under: [0.45, ['bush', 'tuft', 'tuft', 'flowers', 'hibiscus'], [0.3, 7]], mid: [24, ['banyan', 'mango', 'casuarina', 'betel', 'palm'], [7, 24], [3, 6]], far: [9, ['banyan', 'casuarina', 'mango', 'betel'], [30, 120]], hill: [12, ['banyan', 'casuarina'], [120, 380]] },
-  farm: { near: [9, ['betel', 'betel', 'banana', 'mango'], [1.0, 3]], under: [0.32, ['tuft', 'tuft', 'flowers'], [0.3, 4]], mid: [34, ['farmhouse', 'tinhouse', 'banana', 'betel'], [12, 44], [1, 3]], far: [11, ['betel', 'banyan', 'casuarina'], [40, 140]], hill: [16, ['banyan', 'casuarina', 'betel'], [140, 420]] },
-  orchard: { near: [9, ['mango', 'mango', 'banana', 'betel'], [1.2, 3.5]], under: [0.38, ['tuft', 'bush', 'flowers'], [0.3, 4]], mid: [9, ['mango', 'mango', 'netrow'], [7, 40], [2, 4]], far: [10, ['mango', 'banyan', 'betel'], [44, 140]], hill: [14, ['banyan', 'mango'], [140, 400]] },
-  hills: { near: [9, ['banyan', 'mango', 'palm', 'casuarina', 'bougain'], [1.0, 3.5]], under: [0.5, ['bush', 'tuft', 'tuft', 'rock', 'flowers'], [0.3, 6]], mid: [20, ['banyan', 'mango', 'casuarina', 'betel'], [6, 30], [4, 8]], far: [5, ['banyan', 'casuarina', 'mango'], [26, 110]], hill: [6, ['banyan', 'casuarina'], [110, 360]] },
+  grass: { near: [8, ['palm', 'palm', 'banyan', 'mango', 'betel', 'bougain'], [1.0, 3.5]], fringe: ['grassl', 'grassl', 'wild', 'wild', 'fern'], under: [0.62, ['bush', 'taro', 'wild', 'mingrass', 'hibiscus', 'bougain', 'grassl'], [1.2, 9]], mid: [20, ['banyan', 'mango', 'casuarina', 'betel', 'palm'], [7, 24], [3, 6]], far: [9, ['banyan', 'casuarina', 'mango', 'betel'], [30, 120]], hill: [12, ['banyan', 'casuarina'], [120, 380]] },
+  farm: { near: [9, ['betel', 'betel', 'banana', 'mango'], [1.0, 3]], fringe: ['grassl', 'grassl', 'wild', 'wild', 'sunflower'], under: [0.40, ['wild', 'taro', 'grassl', 'sunflower', 'mingrass'], [1, 5]], mid: [34, ['farmhouse', 'tinhouse', 'banana', 'betel'], [12, 44], [1, 3]], far: [11, ['betel', 'banyan', 'casuarina'], [40, 140]], hill: [16, ['banyan', 'casuarina', 'betel'], [140, 420]] },
+  orchard: { near: [9, ['mango', 'mango', 'banana', 'betel'], [1.2, 3.5]], fringe: ['grassl', 'grassl', 'wild'], under: [0.46, ['taro', 'bush', 'wild', 'fern'], [1, 6]], mid: [9, ['mango', 'mango', 'netrow'], [7, 40], [2, 4]], far: [10, ['mango', 'banyan', 'betel'], [44, 140]], hill: [14, ['banyan', 'mango'], [140, 400]] },
+  hills: { near: [9, ['banyan', 'mango', 'palm', 'casuarina', 'bougain'], [1.0, 3.5]], fringe: ['grassl', 'fern', 'wild', 'grassl', 'taro'], under: [0.65, ['bush', 'taro', 'taro', 'fern', 'rock', 'mingrass', 'wild'], [1, 8]], mid: [18, ['banyan', 'mango', 'casuarina', 'betel'], [6, 30], [4, 8]], far: [5, ['banyan', 'casuarina', 'mango'], [26, 110]], hill: [6, ['banyan', 'casuarina'], [110, 360]] },
   // the high country: cypress, hemlock, camphor — nothing that grows on the plain
-  mountain: { near: [9, ['hemlock', 'casuarina', 'bush', 'rock'], [1.0, 3.2]], under: [0.55, ['bush', 'tuft', 'rock', 'tuft'], [0.3, 5]], mid: [16, ['camphor', 'hemlock', 'casuarina', 'cypress'], [12, 30], [4, 7]], far: [4, ['cypress', 'casuarina'], [20, 100]], hill: [5, ['cypress', 'hemlock'], [100, 380]] },
+  mountain: { near: [9, ['hemlock', 'casuarina', 'bush', 'rock'], [1.0, 3.2]], fringe: ['fern', 'grassl', 'fern', 'lily'], under: [0.62, ['bush', 'fern', 'rock', 'mingrass', 'lily'], [1, 7]], mid: [15, ['camphor', 'hemlock', 'casuarina', 'cypress'], [12, 30], [4, 7]], far: [4, ['cypress', 'casuarina'], [20, 100]], hill: [5, ['cypress', 'hemlock'], [100, 380]] },
   city: { near: [0], under: [0.06, ['walkers'], [1, 4]] },
   slope: { near: [0] }, shore: { near: [0] }, bay: { near: [0] },
   town: { near: [0], under: [0.07, ['walkers', 'scooters'], [0.6, 3]] },
-  industrial: { near: [14, ['casuarina', 'bush', 'casuarina', 'planter'], [1.0, 4]], under: [0.3, ['tuft', 'tuft', 'bush'], [0.3, 6]], mid: [30, ['tinhouse', 'tank', 'stack', 'casuarina', 'boxes'], [26, 44], [1, 2]], far: [22, ['casuarina', 'banyan'], [60, 160]] },
-  harbor: { near: [0], mid: [34, ['boxes', 'mast', 'tank'], [26, 40], [1, 1]] },
-  beach: { near: [9, ['palm', 'palm', 'pandanus', 'casuarina'], [0.8, 3.5]], under: [0.16, ['tuft', 'rock'], [0.3, 4]], mid: [60, ['umbrella', 'walkers'], [10, 20], [1, 3]] },
-  cliff: { near: [12, ['palm', 'bush'], [0.5, 2]], under: [0.34, ['tuft', 'bush', 'rock'], [0.2, 2.5]], mid: [18, ['rock', 'rock'], [5, 17], [2, 4]] },
+  industrial: { near: [14, ['casuarina', 'bush', 'casuarina', 'planter'], [1.0, 4]], fringe: ['grassl', 'grassl', 'wild'], fk: 0.6, under: [0.40, ['mingrass', 'grassl', 'bush', 'wild'], [1, 7]], mid: [30, ['tinhouse', 'tank', 'stack', 'casuarina', 'boxes'], [26, 44], [1, 2]], far: [22, ['casuarina', 'banyan'], [60, 160]] },
+  harbor: { near: [11, ['planter', 'bougain', 'palm', 'planter'], [1.3, 2.8]], under: [0.09, ['walkers', 'planter', 'wild'], [1.3, 7]], mid: [30, ['boxes', 'mast', 'tank'], [26, 40], [1, 1]] },
+  beach: { near: [9, ['palm', 'palm', 'pandanus', 'casuarina'], [0.8, 3.5]], fringe: ['grassl', 'wild'], fk: 0.45, under: [0.24, ['tuft', 'rock', 'pandanus', 'wild'], [0.8, 5]], mid: [30, ['umbrella', 'walkers'], [10, 20], [1, 3]] },
+  cliff: { near: [12, ['palm', 'bush'], [0.5, 2]], fringe: ['grassl', 'wild', 'lily'], fk: 0.7, under: [0.44, ['tuft', 'bush', 'rock', 'mingrass'], [0.6, 3]], mid: [18, ['rock', 'rock'], [5, 17], [2, 4]] },
   water: { far: [12, ['mangrove', 'reeds'], [240, 300]], hill: [20, ['banyan', 'casuarina'], [290, 460]] },
   riverbed: { under: [0.1, ['reeds', 'rock'], [10, 360]] },
-  fishpond: { near: [9, ['betel', 'betel', 'palm'], [1.0, 3]], under: [0.3, ['tuft', 'reeds'], [0.3, 4]], far: [14, ['betel', 'banyan'], [80, 170]] },
-  plaza: { near: [0], under: [0.12, ['walkers', 'planter', 'crowd'], [2, 20]], mid: [30, ['planter', 'umbrella', 'stall'], [4, 18], [1, 2]] },
+  fishpond: { near: [9, ['betel', 'betel', 'palm'], [1.0, 3]], fringe: ['grassl', 'wild', 'grassl'], fk: 0.8, under: [0.42, ['reeds', 'reeds', 'mingrass', 'wild'], [0.8, 4]], far: [14, ['betel', 'banyan'], [80, 170]] },
+  plaza: { near: [9, ['shade', 'flame', 'planter', 'shade', 'bougain'], [1.4, 3.2]], under: [0.24, ['walkers', 'planter', 'crowd', 'wild', 'umbrella', 'walkers'], [2, 24]], mid: [15, ['shade', 'planter', 'umbrella', 'stall', 'flame', 'banyan'], [6, 30], [2, 4]], far: [12, ['shade', 'banyan', 'flame'], [34, 95]] },
 };
-const NO_COLLIDE = new Set(['walkers', 'scooters', 'umbrella', 'tuft', 'flowers', 'bush', 'hedge']);
+const NO_COLLIDE = new Set(['grassl', 'wild', 'mingrass', 'taro', 'fern', 'lily', 'sunflower', 'reeds', 'walkers', 'scooters', 'umbrella', 'tuft', 'flowers', 'bush', 'hedge']);
 function plant(D, kind, s, x, scale, opts) { return D.spr(kind, s, x, Object.assign({ scale: NO_COLLIDE.has(kind) ? Math.min(scale, 1.1) : scale }, opts)); }
 // a group of trees of mixed sizes with shrubs at their feet
 function grove(D, kinds, s, sg, off0, off1, n, r) {
@@ -49,6 +49,10 @@ function* decorSteps(p) {
       if (p.innerFree && sg === -p.side && p.innerFree[i] < 4) continue;
       const type = sg > 0 ? sec.R : sec.L, L = LIFE[type]; if (!L) continue;
       const room = p.innerFree && sg === -p.side ? p.innerFree[i] : Infinity;
+      // the growth right along the edge of the paving, thick and thin
+      if (L.fringe && r() < 0.86 * (L.fk || 1) * (0.55 + 0.75 * vnoise1(s * 0.031 + sg * 7 + p.seed % 97))) plant(D, r.pick(L.fringe), s + r.range(-0.8, 0.8), D.lat(s, sg, r.range(0.75, 1.35)), r.range(0.75, 1.15), { collide: false });
+      // now and then a big limb reaches out over the road from a tree standing by it
+      if (L.bough !== 0 && /^(grass|hills|orchard|mountain)$/.test(type) && !sec.bridge && !sec.fork && s > 40 && s < p.L - 60 && room > 30 && due(sg, 'bough', s, 96)) { const x = D.lat(s, sg, 2.2), k = r.range(0.95, 1.15), j = type === 'mountain' ? r.int(0, 1) : r.int(0, 2); if (plant(D, ['banyan', 'shade', 'flame'][j], s + 0.5, x, 1.18)) D.spr('bough#' + j, s, x, { y: 3.3, scale: k, flip: sg > 0, onroad: true, collide: false, sh: false }); }
       if (L.near && L.near[0] && due(sg, 'near', s, L.near[0])) { const k = r.pick(L.near[1]), off = r.range(L.near[2][0], L.near[2][1]); if (off < room) { plant(D, k, s, D.lat(s, sg, off), r.range(0.9, 1.15)); if (r() < 0.5) plant(D, 'bush', s + r.range(-2, 2), D.lat(s, sg, off + r.range(-0.8, 1.2)), r.range(0.8, 1.2), { collide: false }); } }
       if (L.under && r() < L.under[0]) { const off = r.range(L.under[2][0], L.under[2][1]); if (off < room) plant(D, r.pick(L.under[1]), s, D.lat(s, sg, off), r.range(0.75, 1.3), { collide: false }); }
       if (L.mid && due(sg, 'mid', s, L.mid[0])) { const n = r.int(L.mid[3][0], L.mid[3][1]); if (L.mid[2][1] < room) grove(D, L.mid[1], s, sg, L.mid[2][0], L.mid[2][1], n, r); }
@@ -64,11 +68,26 @@ function* decorSteps(p) {
     const sec = p.secs[j], s0 = p.secStartS[j], s1 = j + 1 < p.secs.length ? p.secStartS[j + 1] : p.L;
     if (sec.bridge) TAGS._bridge(D, s0, s1, sec);
     for (const sg of [-1, 1]) { const t = sg > 0 ? sec.R : sec.L; if (t === 'city' || t === 'town' || t === 'plaza' || t === 'harbor') D.rail(s0, s1, sg, 0, 'kerb'); if (SIDE_DRESS[t]) SIDE_DRESS[t](D, s0, s1, sg); }
+    // strings of lanterns and bunting across the streets, from pole to pole
+    if (!sec.bridge && !sec.fork && !sec.diverge && !sec.track && !(sec.tags || []).some((t) => /tunnel|underpass|deck|overpass/.test(t)) && [sec.L, sec.R].some((t) => t === 'city' || t === 'town') && !(p.innerFree && p.innerFree[Math.round(s0 / DS)] < 60)) for (let s = s0 + 70 + r() * 40; s < s1 - 50; s += 105 + r() * 45) { const i = Math.round(s / DS), a = p.outerL(i) - 1.1, b = p.outerR(i) + 1.1, k = (b - a) / 20.3, rich = (sec.tags || []).some((t) => /nightmarket|temple|lukang|qilou|parade|neon/.test(t)); D.spr(rich || r() < 0.45 ? 'xlantern' : 'xflags', s, (a + b) / 2, { scale: Math.min(1.35, k), sx: Math.max(1, k / 1.35), onroad: true, collide: false, flip: false, sh: false }); }
     yield; D.sec = sec;
+    const f0 = p.faces.length;
     for (const t of sec.tags || []) if (TAGS[t]) { TAGS[t](D, s0, s1, sec); yield; }
+    if (!sec.bridge && !sec.fork) { parkStrip(D, s0, s1, sec, f0); yield; }
   }
   D.sec = null; yield;
   D.finish();
+}
+// ---------- a paved side with no houses on it is a park: trees in rows, beds of flowers, people about ----------
+function parkStrip(D, s0, s1, sec, f0) {
+  const p = D.p, r = D.rnd, W = 24, n = Math.ceil((s1 - s0) / W); if ((sec.tags || []).some((t) => /tunnel|underpass|deck/.test(t))) return; const over = (sec.tags || []).includes('overpass');
+  for (const sg of [-1, 1]) {
+    const type = sg > 0 ? sec.R : sec.L; if (type !== 'city' && type !== 'town') continue; const built = new Uint8Array(n + 1);
+    for (let i = f0; i < p.faces.length; i++) { const f = p.faces[i]; if (!/^t_/.test(f.S.name)) continue; for (const q of f.v) if (Math.sign(q[1]) === sg && Math.abs(q[1]) < 34) { const k = Math.floor((q[0] - s0) / W); if (k >= 0 && k <= n) built[k] = 1; } }
+    for (let k = 0; k < n; k++) { if (built[k] || (k && built[k - 1] && built[k + 1])) continue; const a = s0 + k * W, at = (kind, ds, off, sc, o) => { if (a + ds < s1 - 2) plant(D, kind, a + ds, D.lat(a + ds, sg, off), sc || 1, o); };
+      if (!over) { at(r.pick(['shade', 'flame', 'shade', 'palm']), 3 + r() * 3, 2.2 + r(), 0.95 + r() * 0.2); at(r.pick(['planter', 'bougain']), 11, 1.9, 1, { collide: false }); at(r.pick(['shade', 'flame', 'banyan']), 15 + r() * 4, 2.6 + r() * 1.5, 1); if (r() < 0.6) at('walkers', r() * 22, 4 + r() * 3); if (r() < 0.3) at('crowd', r() * 22, 6 + r() * 5); }
+      for (let j = 0; j < 4; j++) at(r.pick(['shade', 'banyan', 'planter', 'umbrella', 'bush', 'stall', 'flame']), r() * 23, 8 + r() * 22, 0.9 + r() * 0.35, { collide: false }); for (let j = 0; j < 2; j++) at(r.pick(['banyan', 'shade', 'casuarina']), r() * 23, 32 + r() * 60, 1.1 + r() * 0.4, { collide: false }); }
+  }
 }
 // ---------- the dressing that comes with a side type, before the section's own tags ----------
 const SIDE_DRESS = {

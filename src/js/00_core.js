@@ -1,6 +1,6 @@
 // ===================== core: helpers and the game screen =====================
-// The world is drawn at a low internal resolution (360 rows) and scaled up with hard pixels, in the arcade boards'
-// own projection: every cross-section of the road is a row of the screen, and pictures stand on it scaled by distance.
+// Everything is measured on a sheet 360 rows high, in the arcade boards' own projection: every cross-section of the road is
+// a row of the sheet and pictures stand on it scaled by distance.  The sheet is drawn SS times finer, so ink stays ink.
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -39,6 +39,9 @@ const view = $('gl'), hudView = $('px');
 const vctx = hudView.getContext('2d');
 const glCanvas = $('touch') || view;     // the touch controls listen here
 const RH = 360;            // internal height in game pixels
+let SS = 2;                // how many real rows to one row of the sheet
+const ART = 2;             // the drawings hold this many dots to one of the sheet's
+const HS = 2;              // the same for the lettering laid over it
 let RW = 780;              // internal width follows the shape of the screen
 const FOC = 394.7;         // focal length in game pixels: about 49 degrees of vertical view
 let X0 = 390;              // screen centre

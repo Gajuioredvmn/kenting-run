@@ -24,7 +24,7 @@ const BG = { set: null, next: null, fade: 0, cache: {}, cloudTex: null, T: todMi
 // one turn of the horizon as a picture; asked for ahead of time, drawn when it has arrived
 function buildBackdrop(key) {
   const c = BG.cache[key] || (BG.cache[key] = { key, tex: null });
-  if (!c.busy && !c.tex) { c.busy = true; loadImg('bg_' + key + '.webp').then((im) => { c.tex = picTex(im, { near: true, wrap: gl.REPEAT }); }).catch(() => { c.busy = false; }); }
+  if (!c.busy && !c.tex) { c.busy = true; loadImg('bg_' + key + '.webp').then((im) => { c.tex = picTex(im, { wrap: gl.REPEAT }); }).catch(() => { c.busy = false; }); }
   return c;
 }
-function loadClouds() { return loadImg('clouds.webp').then((im) => { BG.cloudTex = picTex(im, { near: true, premul: false, wrap: gl.REPEAT }); }).catch(() => {}); }
+function loadClouds() { return loadImg('clouds.webp').then((im) => { BG.cloudTex = picTex(im, { wrap: gl.REPEAT }); }).catch(() => {}); }
