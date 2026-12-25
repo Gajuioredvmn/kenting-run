@@ -7,3 +7,10 @@ android-kh/app/src/main/assets/
 android-kh/app/build/
 android-kh/.gradle/
 android-kh/build/
+
+/art/
+/test/
+/shots/
+/logs/
+__pycache__/
+*.so

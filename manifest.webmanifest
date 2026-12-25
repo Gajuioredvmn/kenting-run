@@ -1,0 +1,2 @@
+{ "name": "衝向寶島 FORMOSA RUN", "short_name": "衝向寶島", "start_url": "./", "display": "fullscreen", "orientation": "landscape", "background_color": "#123a5e", "theme_color": "#0b1a2c", "lang": "zh-Hant",
+  "icons": [ { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "assets/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" } ] }

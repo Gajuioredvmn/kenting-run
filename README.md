@@ -1,7 +1,30 @@
-# 衝向墾丁 KENTING RUN
+# 衝向寶島 FORMOSA RUN
 
-高雄港出發，一路開到墾丁的街機風格賽車遊戲（2D 點陣圖、偽 3D 路面）。
+從高雄港出發，開到台灣十個終點的像素風公路賽車（原名「衝向墾丁」）。
 
-- 遊玩：https://gajuioredvmn.github.io/kenting-run/
-- 手機請橫向遊玩：左右傾斜手機轉向，右手油門／煞車，手排用左手在畫面左側畫 H 檔。
-- 電腦：方向鍵或 WASD 開車，Z 油門、X 煞車，Q / E 或 1–6 換檔，Esc 暫停。
+- 遊玩：https://gajuioredvmn.github.io/kenting-run/ （手機請橫著拿）
+- Android APK：右邊 Releases 的 `FormosaRun.apk`，每次更新自動重建
+- 另一個遊戲「港都漫遊」在 `kaohsiung/`
+
+## 怎麼開
+
+| | 手機 | 電腦 |
+|---|---|---|
+| 轉彎 | 左右按鍵、拖拉滑桿或傾斜手機（設定裡選） | ← → 或 A D |
+| 油門／煞車 | 右下兩顆；可以改成自動加油 | ↑ ↓ |
+| 手排 | 升檔／降檔鍵，或 H 檔手勢 | E／Q、1–6 |
+| 氮氣、道具 | 右上橘色按鈕 | N |
+| 休息 | 右上 P | P 或 Esc |
+
+## 內容
+
+五站接力、二十二段路、十個終點、十台敞篷車（二十位乘客）、改裝和烤漆、對手車、一百多個景點紀念章、白天／傍晚／夜衝／西北雨、環島挑戰、八人連線、每台車每個終點各一段結局。
+
+## 檔案
+
+- `index.html`：`python3 build.py` 把 `src/` 合成的一頁，不要直接改它
+- `src/js/`：程式（依檔名順序接起來）；`src/head.html` 樣式、`src/body.html` 骨架
+- `assets/`：圖、字型、音樂。圖由 `tools/art/`（Blender 的 Python 模組 `bpy`）算出來，再用 `tools/pack.py` 轉成像素、拼頁；音樂由 `tools/song.py` 用遊戲裡的樂器錄成
+- `android/`：把同一頁包成 APK 的外殼
+
+字型都是開源授權（SIL OFL）：思源黑體 Noto Sans TC、俐方體 11 號 Cubic 11、jf open 粉圓。

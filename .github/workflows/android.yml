@@ -2,7 +2,7 @@ name: android
 on:
   push:
     branches: [main]
-    paths: ['index.html', 'android/**', '.github/workflows/android.yml']
+    paths: ['index.html', 'assets/**', 'android/**', '.github/workflows/android.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -16,7 +16,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v3
         with: { gradle-version: '8.9' }
       - name: the game goes into the app's assets
-        run: mkdir -p android/app/src/main/assets && cp index.html android/app/src/main/assets/index.html
+        run: mkdir -p android/app/src/main/assets && cp index.html manifest.webmanifest android/app/src/main/assets/ && cp -r assets android/app/src/main/assets/assets
       - name: build
         run: cd android && gradle assembleDebug --no-daemon -q
       - uses: actions/upload-artifact@v4
