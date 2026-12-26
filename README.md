@@ -24,7 +24,7 @@
 
 - `index.html`：`python3 build.py` 把 `src/` 合成的一頁，不要直接改它
 - `src/js/`：程式（依檔名順序接起來）；`src/head.html` 樣式、`src/body.html` 骨架
-- `assets/`：圖、字型、音樂。每張圖先用 `tools/art/`（Blender 的 Python 模組 `bpy`）算出形狀、光線和深度，再由 `brush.py`、`drawcar.py` 照著勾墨線、上水彩筆觸，最後用 `tools/pack2.py` 拼頁；音樂由 `tools/song.py` 用遊戲裡的樂器錄成
+- `assets/`：圖、字型、音樂。每張圖先用 `tools/art/`（Blender 的 Python 模組 `bpy`）算出形狀、光線和深度，再照著勾墨線、上色：風景用 `brush.py`，車子用 `paintcar.py`（`fleet.py` 是十台敞篷車、`crew2.py` 是車上的人、`traffic2.py` 是路上其他車）；最後用 `tools/pack2.py`、`pack3.py`、`pack3t.py` 拼頁。音樂由 `tools/song.py` 用遊戲裡的樂器錄成
 - `android/`：把同一頁包成 APK 的外殼
 
 字型都是開源授權（SIL OFL）：霞鶩漫黑 LXGW Marker Gothic、芫荽 Iansui。

@@ -153,7 +153,7 @@ function netPlayers() {
   return list;
 }
 function netLobbyChanged() { if (NET.onLobby) NET.onLobby(); if (NET.host) netAll({ t: 'lobby', players: netPlayers().map((q) => ({ id: q.id, name: q.name, avatar: q.avatar, avatarKind: q.avatarKind, car: q.car, look: q.look, host: q.host, fin: q.fin })) }); }
-function netSetCar(i) { NET.me.car = i; if (NET.host) netLobbyChanged(); else for (const P of NET.peers.values()) netCtl(P, { t: 'car', car: i, look: netLook() }); }
+function netSetCar(i) { NET.me.car = i; carArt(CARS[i].id); if (NET.host) netLobbyChanged(); else for (const P of NET.peers.values()) netCtl(P, { t: 'car', car: i, look: netLook() }); }
 // ---------- messages ----------
 function netOnMsg(P, m) {
   if (m.t === 'hello') { P.name = String(m.name || '').slice(0, 10); P.avatar = typeof m.avatar === 'string' && m.avatar.length < 600000 && /^data:image\/(png|jpeg);base64,/.test(m.avatar) ? m.avatar : ''; P.avatarKind = m.avatarKind === 'thing' ? 'thing' : 'face'; P.car = clamp(m.car | 0, 0, CARS.length - 1); P.look = netLookIn(m.look); avatarDecode(P.avatar, (im) => { P.img = im; }); P.spr = 1; netLobbyChanged(); if (NET.phase === 'race' || NET.phase === 'countdown') netCtl(P, { t: 'start', in: 0, late: true }); }

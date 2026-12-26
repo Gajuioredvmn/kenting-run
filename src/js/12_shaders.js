@@ -236,18 +236,20 @@ in vec2 vUV; in float vZ; flat in vec4 vM; flat in vec4 vN; flat in vec4 vO; lay
 uniform sampler2D uCarT, uCarM; uniform vec2 uTex; uniform float uEmis, uHead, uT;
 ` + GLSL_FOG + GLSL_SHARP + `
 vec3 ramp(float L, vec3 c){
-  vec3 k0 = c*.10 + vec3(.02,.01,.05), k1 = c*.30 + vec3(.03,.01,.07), k2 = c*.62 + vec3(.02,0.,.04), k3 = c*.96, k4 = c*.92 + .13, k5 = c*.45 + vec3(.50,.52,.56);
-  if(L < .22) return mix(k0, k1, L/.22); if(L < .42) return mix(k1, k2, (L - .22)/.20); if(L < .60) return mix(k2, k3, (L - .42)/.18); if(L < .76) return mix(k3, k4, (L - .60)/.16); if(L < .90) return mix(k4, k5, (L - .76)/.14); return mix(k5, vec3(1.), clamp((L - .90)/.10, 0., 1.));
+  // shade leans to plum and wine, light to butter; a grey car keeps cool.  .60 is the colour itself
+  float hi = max(c.r, max(c.g, c.b)), sa = hi > .02 ? (hi - min(c.r, min(c.g, c.b)))/hi : 0., wm = clamp(hi*1.6 - .15, 0., 1.);
+  vec3 k0 = c*.08 + vec3(.02,.008,.05), k1 = c*mix(vec3(.27,.26,.34), vec3(.38,.20,.32), sa) + vec3(.02,.0,.05)*(.35 + .65*wm), k2 = c*mix(vec3(.60,.60,.68), vec3(.76,.54,.62), sa) + vec3(.02,.0,.03)*(.35 + .65*wm), k3 = c + (1. - wm)*vec3(.025,.032,.05), k4 = c*.97 + mix(vec3(.13,.15,.20), vec3(.10,.075,.05), wm), k5 = c*.62 + vec3(.36,.34,.32), k6 = c*.22 + vec3(.76,.77,.79);
+  if(L < .22) return mix(k0, k1, L/.22); if(L < .42) return mix(k1, k2, (L - .22)/.20); if(L < .60) return mix(k2, k3, (L - .42)/.18); if(L < .70) return mix(k3, k4, (L - .60)/.10); if(L < .82) return mix(k4, k5, (L - .70)/.12); if(L < .93) return mix(k5, k6, (L - .82)/.11); return mix(k6, vec3(1.), clamp((L - .93)/.07, 0., 1.));
 }
 void main(){
   vec2 w = fwidth(vUV); vec2 t = sharp(vUV, w)/uTex; vec4 p = texture(uCarT, t); float a = smoothstep(.30, .60, p.a); if(a < .08) discard; vec3 b = p.rgb/max(p.a, .01); vec4 m = texture(uCarM, t);
   if(vO.x > .5 && m.g < .43) discard;                      // the front half only, over the crew
   if(m.r > .30){ float L = dot(b, vec3(.30,.59,.11)); b = ramp(L, m.r > .75 ? vM.rgb : vN.rgb); }
-  float tyre = step(.12, m.g)*step(fract(m.g*2. + .001), .76)*step(.2, fract(m.g*2.)); if(tyre > 0. && vO.y > 0.) b *= .82 + .36*step(.5, fract(vUV.y*.125 + uT*vO.y));
-  float br = 0.; float B = m.b; if(B > .85) br = vN.a; else if(B > .62) br = vN.a*.8; else if(B > .37) br = .25 + uHead; else if(B > .12) br = .0;
-  if(B > .12 && B <= .37) br = max(0., vO.w - 1.);         // indicators
-  vec3 lampC = B > .62 ? vec3(1., .16, .10) : B > .37 ? vec3(1., .95, .80) : vec3(1., .62, .10);
-  vec3 L = mix(uShd, uLit, vM.a); if(uHead > 0. && vO.x < .5) L += uHead*.35*smoothstep(50., 6., vZ); vec3 c = b*L, g = lampC*br; c = mix(c, mix(b, lampC, .75) + .15, clamp(br, 0., 1.)); float f = fogAt(vZ)*vO.z; c = mix(c, uHaze, f); float al = a*min(1., vO.w > 1. ? 1. : vO.w); o0 = vec4(c, 1.)*al; o1 = vec4(g*(1. - f), 1.)*al;
+  float tyre = step(.12, m.g)*step(fract(m.g*2. + .001), .76)*step(.2, fract(m.g*2.)); if(tyre > 0. && vO.y > 0.) b *= .82 + .36*step(.5, fract(vUV.y*.085 + uT*vO.y));
+  float br = 0.; float B = m.b; if(B > .85) br = vN.a; else if(B > .62) br = vN.a*.8; else if(B > .40) br = .25 + uHead; else if(B > .30) br = .30 + uHead*.5; else if(B > .12) br = .0;
+  if(B > .12 && B <= .30) br = max(0., vO.w - 1.);         // indicators
+  vec3 lampC = B > .62 ? vec3(1., .16, .10) : B > .40 ? vec3(1., .95, .80) : B > .30 ? b : vec3(1., .62, .10);
+  vec3 L = mix(uShd, uLit, vM.a); if(uHead > 0. && vO.x < .5) L += uHead*vec3(1.0,.93,.88)*smoothstep(50., 6., vZ); vec3 c = b*L, g = lampC*br; c = mix(c, mix(b, lampC, .75) + .15, clamp(br, 0., 1.)); float f = fogAt(vZ)*vO.z; c = mix(c, uHaze, f); float al = a*min(1., vO.w > 1. ? 1. : vO.w); o0 = vec4(c, 1.)*al; o1 = vec4(g*(1. - f), 1.)*al;
 }`;
 // an atlas picture or a soft round thing. aM: page (-1 = round puff, -2 = plain), lit, glow, alpha; aN: tint rgb, fog
 const FS_PIC = `

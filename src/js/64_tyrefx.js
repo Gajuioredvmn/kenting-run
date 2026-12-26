@@ -93,7 +93,7 @@ function fxUpdate(dt) {
   // the turbo's flames and the NOS's long tongues of fire, from the pipes
   if ((PC.flames && th > 0.85 && PC.rpm > PC.redline * 0.6 || PC.nitroT > 0) && !PC.crash) { const n = PC.nitroT > 0 ? 6 : 2; for (let k = 0; k < n; k++) { const side = Math.random() < 0.5 ? -1 : 1; const pp = PC.pipes && PC.pipes.length ? PC.pipes[Math.floor(Math.random() * PC.pipes.length)] : [bx + side * hw * 0.55, by - 10]; puff(pp[0] + (Math.random() - 0.5) * 4, pp[1] + Math.random() * 3, side * 10 * Math.random(), 120 + Math.random() * 200, 3, PC.nitroT > 0 ? 8 : 5, 0.12 + Math.random() * 0.1, 'fire', 1); } }
   let rate = 0;
-  if (launch) rate = 90; else if (burst) rate = 110; else if (slide > 0.3) rate = 70 * slide; else if (braking) rate = 36; else if (scrub) rate = 16; else if (off) rate = 30 + Math.min(40, v * 0.6);
+  if (launch) rate = 90; else if (burst) rate = 110; else if (slide > 0.3) rate = 105 * slide; else if (braking) rate = 36; else if (scrub) rate = 16; else if (off) rate = 30 + Math.min(40, v * 0.6);
   if (!off) rate *= pose.smokeK * 0.6;
   FX.spawnAcc += rate * dt;
   const outer = PC.drift ? -PC.driftDir : -Math.sign(PC.steerIn || 1);   // the tyre on the outside of the bend works hardest
@@ -104,12 +104,13 @@ function fxUpdate(dt) {
     if (slide > 0.3 && !launch && !burst && (pose.outerOnly || Math.random() < 0.3)) tyre = outer;
     FX.bk = Math.abs(PC.showYaw || 0) > 18 && Math.sign(PC.showYaw) !== tyre;   // the far tyre's smoke rises behind the car, never through it
     const inward = Math.random() < 0.3, dir = inward ? -tyre : tyre;
-    const wh = PC.whl && PC.whl[tyre < 0 ? 0 : 1], tx = (wh ? wh[0] : bx + tyre * hw) + (Math.random() - 0.5) * 10, ty = (wh ? wh[1] + 8 : by) - 4 + Math.random() * 6, R = Math.random;
+    const wh = PC.whl && PC.whl[tyre < 0 ? 0 : 1], tx = (wh ? wh[0] : bx + tyre * hw) + (Math.random() - 0.5) * 10, ty = (wh ? wh[1] : by) - 5 + Math.random() * 6, R = Math.random;
     if (kind === 'sparks' && !off) { for (let k = 0; k < 2; k++) puff(tx, ty + 2, dir * (40 + R() * 120), 60 + v * 1.2 + R() * 120, 2, 3, 0.18 + R() * 0.2, 'sparks', 1); continue; }
     if (launch) puff(tx, ty, dir * (26 + R() * 50) * (inward ? 0.4 : 1), 4 + R() * 22, 16, 40 + R() * 22, 0.9 + R() * 0.5, kind === 'dirt' ? 'dirt' : 'smoke', 1);
     else if (burst) puff(tx, ty, dir * (22 + R() * 44) * (inward ? 0.4 : 1), 16 + v * 0.4 + R() * 30, 14, 36 + R() * 18, 0.7 + R() * 0.4, 'smoke', 1);
     else if (off) puff(tx, ty + 1, dir * (12 + R() * 30), 40 + v * 1.1 + R() * 50, 12, 30 + R() * 20, 0.5 + R() * 0.4, kind, 1);
-    else puff(tx, ty, dir * (14 + R() * 36) * (inward ? 0.4 : 1), 24 + v * 0.7 + R() * 36, 12, 32 + R() * 20, 0.6 + R() * 0.45, kind, slide > 0.3 ? 1 : 0.8);
+    else if (slide > 0.3) puff(tx, ty, dir * (18 + R() * 46) * (inward ? 0.4 : 1), 6 + v * 0.45 + R() * 34, 14, 42 + R() * 26, 0.7 + R() * 0.5, kind, 1);   // a slide stands in a wall of it
+    else puff(tx, ty, dir * (14 + R() * 36) * (inward ? 0.4 : 1), 14 + v * 0.6 + R() * 36, 12, 32 + R() * 20, 0.6 + R() * 0.45, kind, 0.8);
   }
   FX.bk = false;
   for (let i = FX.puffs.length - 1; i >= 0; i--) {

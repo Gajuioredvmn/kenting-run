@@ -3,12 +3,15 @@
 // Drawn in the race view's own pixels over the rendered scene, so the windscreen shows the real start line.
 const IGN = { on: false, t: 0, dur: 3.3, acc: false, crank: false, caught: false, hand: 0, keyA: 0, lamps: 0, drop: 0 };
 const IGN_T = { reach: 0.55, slot: 0.8, acc: 1.0, crank: 1.3, catch: 2.2, release: 2.5, drop: 2.8, end: 3.3 };
-function igniteStart() { Object.assign(IGN, { on: true, t: 0, acc: false, crank: false, caught: false, hand: 0, keyA: 0, lamps: 0, drop: 0 }); PC.rpm = 0; }
+function igniteStart() { Object.assign(IGN, { on: true, t: 0, wait: 0, acc: false, crank: false, caught: false, hand: 0, keyA: 0, lamps: 0, drop: 0 }); PC.rpm = 0; }
 // a tap or a key: straight to the catch, or, once caught, straight to the drop
 function igniteSkip() { if (!IGN.on) return; if (!IGN.caught) IGN.t = Math.max(IGN.t, IGN_T.catch - 0.001); else if (IGN.t < IGN_T.drop) IGN.t = IGN_T.drop; }
 function igniteUpdate(dt) {
   if (!IGN.on) return;
-  const T = IGN_T, t0 = IGN.t; IGN.t += dt; const t = IGN.t;
+  const T = IGN_T, t0 = IGN.t; IGN.t += dt;
+  // the car's pictures may still be on their way: the engine idles behind the dash until there is a car to drop to (a room's race waits for no one)
+  { const R = PC.spec && carArt(PC.spec.id); IGN.wait = (IGN.wait || 0) + dt; if (IGN.t > T.drop - 0.02 && R && !R.ready && !NET.on && IGN.wait < 40) IGN.t = T.drop - 0.02; }
+  const t = IGN.t;
   // the hand's reach, the key's angle: 0 off, 1 accessory, 2 start, back to 1.6 (on) once it runs
   IGN.hand = t < T.reach ? ease(t / T.reach) : t < T.release ? 1 : Math.max(0, 1 - (t - T.release) / 0.3);
   const target = t < T.acc ? 0 : t < T.crank ? 1 : t < T.catch ? 2 : 1.6;

@@ -11,7 +11,8 @@ with sync_playwright() as p:
     if 'goto' in o: q = o['goto'].split(','); pg.evaluate("__kr.run();__kr.goto(%r,%s)" % (q[0], q[1]))
     if o.get('nohud'): pg.evaluate("__kr.exec('HUD.show=false')")
     for k in range(n):
-        pg.evaluate("T=>__kr.exec('for(let i=0;i<'+Math.round(T*60)+';i++){tick(1/60);RACE.time=Math.max(RACE.time,30)}for(let i=0;i<24;i++){tick(1/60);updateCamera(1/60);drawHud(1/60)}1')", t0 if k == 0 else dt); pg.evaluate("__kr.exec('updateCamera(.017);updateBackdrop();render();drawHud(.017);1')"); pg.wait_for_timeout(int(o.get('wait', 200)))
+        if 'until' in o and k == 0: print('until', pg.evaluate("C=>__kr.exec('(()=>{let n=0;while(n++<60*200&&!('+C+')){tick(1/60);RACE.time=Math.max(RACE.time,30);if(n%6==0){updateCamera(.1);drawHud(.1)}}return n/60})()')", o['until'])); t0 = float(o.get('after', 0))
+        pg.evaluate("T=>__kr.exec('for(let i=0;i<'+Math.round(T*60)+';i++){tick(1/60);RACE.time=Math.max(RACE.time,30)}for(let i=0;i<'+(T<.4?1:24)+';i++){tick(1/60);updateCamera(1/60);drawHud(1/60)}1')", t0 if k == 0 else dt); pg.evaluate("__kr.exec('updateCamera(.017);updateBackdrop();render();drawHud(.017);1')"); pg.wait_for_timeout(int(o.get('wait', 200)))
         u = pg.evaluate("__kr.exec(`(()=>{RV.flash=0;updateBackdrop();render();const c=canvas(view.width,view.height),g=c.getContext('2d');g.drawImage(view,0,0);g.drawImage(hudView,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.95)})()`)"); im = Image.open(io.BytesIO(base64.b64decode(u.split(',')[1]))).convert('RGB'); I.append(im.resize((int(im.width*sc), int(im.height*sc)), Image.LANCZOS) if sc != 1 else im)
     w, h = I[0].size; r = -(-len(I)//cols); S = Image.new('RGB', (w*cols+4*(cols-1), h*r+4*(r-1)), (255, 0, 255))
     for k, i in enumerate(I): S.paste(i, ((k % cols)*(w+4), (k//cols)*(h+4)))

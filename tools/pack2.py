@@ -1,4 +1,4 @@
-"""Pages from inkpass -> drawings -> 2048 atlases.  python pack2.py [scenery|traffic|cars|ground|brush|all]   (KR_AS: where to)"""
+"""Pages from inkpass -> drawings -> 2048 atlases.  python pack2.py [scenery|ground|brush|all]   (cars: pack3.py, pack3t.py)   (KR_AS: where to)"""
 import sys, os, json, glob, numpy as np, cv2, hashlib
 from concurrent.futures import ProcessPoolExecutor
 from PIL import Image
@@ -27,13 +27,6 @@ def spr_job(b):
     except Exception as e: print('FAIL', k, repr(e)); return None
     return b
 def photo(f): return cv2.cvtColor(cv2.imread(f, cv2.IMREAD_UNCHANGED), cv2.COLOR_BGRA2RGBA).astype(np.float32)/255 if os.path.exists(f) else None
-def car_job(j):
-    key, npz, idf, ph, ppm, kind = j
-    def make():
-        P = np.load(npz); H, W = P['id'].shape; I = mask(idf, H//2, W//2) if idf else None; im = u8(drawcar.drawcar(P, photo(ph) if ph else None, I, ppm*4, seed=brush.seedof(key.split('_')[0] if kind != 't' else key.rsplit('_', 1)[0]))); return im, (I if I is not None else np.zeros((H//2, W//2, 3), np.uint8))
-    try: cached(key, npz, VER['t' if kind == 't' else 'c'], make)
-    except Exception as e: import traceback; print('FAIL', key, repr(e)); traceback.print_exc(limit=-2); return None
-    return key
 def pool(f, jobs, n=2):
     with ProcessPoolExecutor(n) as ex: return list(ex.map(f, jobs, chunksize=2))
 def trim(im, L): ys, xs = np.where(im[..., 3] > 2); y0, y1, x0, x1 = ys.min(), ys.max()+1, xs.min(), xs.max()+1; return im[y0:y1, x0:x1], L[y0:y1, x0:x1], int(x0), int(y0)
@@ -73,37 +66,6 @@ def scenery():
     for i, a in enumerate(A): tot += webp(f'{AS}/p{i}.webp', a); l = cv2.resize(B[i][..., 2], (S//2, S//2), interpolation=cv2.INTER_AREA); tot += webp(f'{AS}/l{i}.webp', np.repeat(l[..., None], 3, 2), 80)
     for k, (pi, x, y, w, h, x0, y0) in P.items(): m, r = M[k]; q = 2*r; J[m['name']] = [pi, x, y, w, h, round(m['ppm']*q, 3), round(m['ax']*q-x0, 1), round(m['ay']*q-y0, 1), {a: v for a, v in m.items() if a in ('sway', 'collide', 'wall', 'flat', 'anchor', 'wh', 'glow')}]
     print('scenery', len(J), 'pages', len(A), tot//1024, 'KB'); return dict(n=len(A), spr=J)
-def traffic():
-    T = {}; jobs = []
-    for f in sorted(glob.glob(f'{INK}/traffic/*.json')): m = json.load(open(f)); t = os.path.basename(f)[:-5]; T[t] = m; jobs += [(f't_{t}_{i}', f'{INK}/traffic/{t}_{i}.npz', f'{INK}/traffic/{t}_{i}_id.png', f'{OUT}/traffic/{t}_{i}.png', m['ppm'], 't') for i in range(len(m['fr']))]
-    if not jobs: return None
-    pool(car_job, jobs); I = {}
-    TR = .72; K = {}
-    for j in jobs: z = np.load(f'{C}/{j[0]}.npz'); im, L, kx, ky = shrink(z['im'], z['L'], TR); K[j[0]] = (kx, ky); I[j[0]] = (*trim(im, L), False)
-    A, B, P = pages(I); rm('t[0-9]*.webp'); rm('tm[0-9]*.webp'); tot = sum(webp(f'{AS}/t{i}.webp', a)+webp(f'{AS}/tm{i}.webp', B[i], 100, True) for i, a in enumerate(A)); J = {}
-    for t, m in T.items(): J[t] = dict(ppm=m['ppm']*2*TR, len=m['len'], wid=m['wid'], h=m['h'], fr=[[q['yaw'], *P[f't_{t}_{i}'][:5], round(q['ax']*2*K[f't_{t}_{i}'][0]-P[f't_{t}_{i}'][5], 1), round(q['ay']*2*K[f't_{t}_{i}'][1]-P[f't_{t}_{i}'][6], 1)] for i, q in enumerate(m['fr'])])
-    print('traffic', len(J), 'pages', len(A), tot//1024, 'KB'); return dict(n=len(A), v=J)
-def cars():
-    J = {}; tot = 0; only = [a[7:].split(',') for a in sys.argv if a.startswith('--only=')]
-    for d in sorted(glob.glob(f'{INK}/cars/*/meta.json')):
-        cid = d.split('/')[-2]; b = os.path.dirname(d); ph = f'{OUT}/cars/{cid}'; m = json.load(open(d)); m0 = json.load(open(f'{ph}/meta.json'))
-        if len(m.get('turn', [])) < len(m0['turn']): continue
-        if any(not os.path.exists(f'{b}/{k}_{i}.npz') for k in ('race', 'crew', 'turn') for i in range(len(m0[k]))): print('not yet', cid); continue
-        for k in ('crew', 'turn'): m[k] = m[k] if len(m.get(k, [])) == len(m0[k]) else m0[k]
-        r = [(f'{cid}_r{i}', f'{b}/race_{i}.npz', f'{b}/raceid_{i}.png', f'{ph}/race_{i}.png', 62, 'c') for i in range(len(m['race']))]+[(f'{cid}_c{i}', f'{b}/crew_{i}.npz', None, None, 62, 'c') for i in range(len(m['crew']))]; t = [(f'{cid}_t{i}', f'{b}/turn_{i}.npz', f'{b}/turnid_{i}.png', f'{ph}/turn_{i}.png', 74, 'c') for i in range(len(m['turn']))]; pool(car_job, r+t); D = dict(m)
-        for i, q in enumerate(D['race']):
-            if abs(q['yaw']) > 27: continue
-            al = np.load(f'{C}/{cid}_r{i}.npz')['im'][..., 3] > 90; b2 = []
-            for j in (0, 1): x = int(q['wheels'][j][0]*2); ys = np.where(al[:, max(0, x-12):x+13].any(1))[0]; b2.append(int(ys.max()/2) if len(ys) else int(q['wheels'][j][1]))
-            xs = np.where(al[max(0, min(b2)*2-24)])[0]; q['bot'] = b2; q['ext'] = [int(xs.min()/2), int(xs.max()/2)]
-        for nm, jobs in (('race', r), ('turn', t)):
-            I = {}
-            for j in jobs: z = np.load(f'{C}/{j[0]}.npz'); I[j[0]] = (*trim(z['im'], z['L']), False)
-            A, B, P = pages(I); D[nm+'N'] = len(A); rm(f'car_{cid}_{nm}*.webp')
-            for i, a in enumerate(A): ys = np.where(a[..., 3].any(1))[0].max()+9; h = min(S, (ys+63)//64*64); tot += webp(f'{AS}/car_{cid}_{nm}{i}.webp', a[:h], 90); tot += webp(f'{AS}/car_{cid}_{nm}{i}m.webp', B[i][:h], 100, True)
-            D[nm+'P'] = {k[len(cid)+1:]: P[k] for k in P}
-        J[cid] = D; print(cid, D['raceN'], D['turnN'], tot//1024, 'KB', flush=True)
-    return J
 def ground():
     fs = sorted(glob.glob(f'{OUT}/ground2/*.png')); im = np.vstack([cv2.cvtColor(cv2.imread(f), cv2.COLOR_BGR2RGB) for f in fs]); print('ground', len(fs), webp(f'{AS}/ground.webp', im, 88)//1024, 'KB'); return [os.path.basename(f)[:-4] for f in fs]
 def brushpage():
@@ -113,6 +75,6 @@ def brushpage():
     im = np.dstack([f(r, .24), f(g, .25), f(p, .17)]); im = cv2.resize(im.astype(np.float32), (512, 512), interpolation=cv2.INTER_AREA); print('brush', webp(f'{AS}/brush.webp', u8(im), 100, True)//1024, 'KB'); return 1
 if __name__ == '__main__':
     what = [a for a in sys.argv[1:] if not a.startswith('--')] or ['all']; f = f'{AS}/atlas.json'; J = json.load(open(f)) if os.path.exists(f) else {}
-    for n, g in (('brush', brushpage), ('ground', ground), ('scenery', scenery), ('traffic', traffic), ('cars', cars)):
+    for n, g in (('brush', brushpage), ('ground', ground), ('scenery', scenery)):
         if n in what or 'all' in what: v = g(); J[n] = v
     json.dump(J, open(f, 'w'), ensure_ascii=False, separators=(',', ':'), default=lambda o: o.item() if hasattr(o, 'item') else str(o)); print(os.path.getsize(f)//1024, 'KB json')

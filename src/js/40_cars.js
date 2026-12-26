@@ -20,7 +20,7 @@ const CARS = [
     desc: '八〇年代楔形 GT，平衡好開，最好上手。' },
   { id: 'vespa', name: 'HORNET', en: 'Mid-engine supercar', color: 0xf2c21a, color2: 0x111111, top: 318, acc: 0.88, grip: 0.64, steer: 0.56, mass: 0.5, gears: 6, engine: 'v12',
     desc: '中置引擎超跑，極速和加速都強，但很難控制。' },
-  { id: 'argento', name: 'SILVER FOX', en: '1960s classic roadster', color: 0xc8ccd2, color2: 0xf4f2ec, top: 258, acc: 0.52, grip: 0.82, steer: 0.82, mass: 0.45, gears: 4, engine: 'i6',
+  { id: 'argento', name: 'SILVER FOX', en: '1960s classic roadster', color: 0xa9b5c2, color2: 0xf4f2ec, top: 258, acc: 0.52, grip: 0.82, steer: 0.82, mass: 0.45, gears: 4, engine: 'i6',
     desc: '六〇年代長車頭古典敞篷，彎道很穩，直線慢一點。' },
   { id: 'ballena', name: 'BLUEWHALE 427', en: 'American muscle', color: 0x1a46b0, color2: 0xffffff, top: 270, acc: 0.9, grip: 0.56, steer: 0.5, mass: 0.95, gears: 4, engine: 'v8',
     desc: '美式肌肉車，一踩就飛，又重又難轉，撞車不吃虧。' },
